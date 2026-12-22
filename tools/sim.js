@@ -155,7 +155,7 @@ const START = process.env.START || 'new';
 for (const pol of Object.keys(POLICIES)) {
   if (only && pol !== only) continue;
   const runs = [];
-  for (let i = 0; i < N; i++) runs.push(play(pol, 1000 + i * 7919, START));
+  for (let i = 0; i < N; i++) runs.push(play(pol, (+process.env.SEED || 1000) + i * 7919, START));
   const ends = {};
   runs.forEach(g => { const k = g.end.kind + (g.end.duo ? '(奪舍)' : '') + (g.end.kind === 'up' ? '' : '@' + XX.REALMS[g.end.realm]); ends[k] = (ends[k] || 0) + 1; });
   const up = runs.filter(g => g.end.kind === 'up'), up1 = up.filter(g => !g.end.duo);

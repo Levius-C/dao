@@ -1304,6 +1304,11 @@ const M = {
   end_up: 'p:gate', end_demonup: 'p:gate#mo', end_qi: 'f:xinmo', end_age: 't:kumu#moon', end_ding: 't:ding', end_jie: 't:sword#planted',
   legacy: 't:jinnang', rebirth: 't:lotus', dark_place: 't:compass', dark_sword: 't:sword#pair', dark_person: 't:who', dark_token: 't:jinnang', darkEnd: 't:qian#good', miss: 't:jinnang#faded', leap: 'p:gate',
   mirror: 't:mirror#shine', shatter: 't:mirror#shard', test: 't:jinnang', duo: 'f:yuanhun', duo_in: 'f:yuanhun', bodhi: 't:beads', taie: 't:sword',
+  // v1.0.2：本命飛劍、道號、交代後事、上古傳承；正道大能的四種出身；誅魔榜、招攬、金色道號的進化
+  x_sword: 't:sword', x_title: 't:token#hao', x_will: 't:sword#planted', x_will2: 't:jinnang', x_inherit: 't:stele',
+  v_jian: 'f:daneng', v_fo: 'p:temple', v_tianji: 't:compass', v_zhifa: 'f:zhifa',
+  d_bang: 't:notice#kill', r_zhao: 'f:shizhe', z_kuitian: 't:mirror#shine', z_jianling: 't:sword', z_noname: 'p:stage',
+  m_wanmo: 'f:jiaozhong', m_wuxiang: 'f:mengmian', s_xiaoyao: 'p:peak', s_league: 'f:sanxiu',
 };
 // 變化：只有地點與物品有（人物、動物一個類型只有一張臉）
 const V = {
@@ -1315,7 +1320,7 @@ const V = {
   't:qian#xiong': { name: '凶', ch: '凶' }, 't:qian#good': { name: '上上籤', ch: '上上' },
   't:book#shouzha': { name: '修煉手札', ch: '手札' }, 't:book#blank': { name: '無名功法', blank: true, c: 'k' }, 't:book#secret': { name: '自創秘術', blank: true, c: 'g', brush: true },
   't:book#blood': { name: '血煉功法', ch: '血', c: 'k', blood: true }, 't:book#yinyang': { name: '陰陽秘典', c: 'w', taiji: true, blank: true },
-  't:notice#kill': { name: '追殺名單', ch: '誅', red: true }, 't:token#jiao': { name: '剿魔令', ch: '剿' }, 't:token#huan': { name: '合歡令', ch: '歡', c: 'v', tc: 'v' },
+  't:notice#kill': { name: '追殺名單', ch: '誅', red: true }, 't:token#jiao': { name: '剿魔令', ch: '剿' }, 't:token#hao': { name: '道號', ch: '號' }, 't:token#huan': { name: '合歡令', ch: '歡', c: 'v', tc: 'v' },
   't:vase#mo': { name: '魔念', c: 'v' }, 't:vase#glow': { name: '瓶頸鬆動', state: 'glow' }, 't:vase#burst': { name: '突破', state: 'burst' }, 't:vase#crack': { name: '衝關失敗', state: 'crack' },
   't:kumu#mo': { name: '魔軀衰朽', c: 'v' }, 't:kumu#moon': { name: '坐化', moon: true }, 't:taiji#hh': { name: '合歡功', c: 'v' }, 't:taiji#broken': { name: '道心破碎', state: 'broken' },
   't:jinnang#faded': { name: '錯過', faded: true }, 't:mirror#shine': { name: '得到天機鏡', shine: true }, 't:mirror#shard': { name: '碎裂', state: 'shard' },

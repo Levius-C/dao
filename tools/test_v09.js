@@ -246,15 +246,15 @@ const fresh = (patch) => { const st = X.newGame(1); st.q = []; Object.assign(st,
 {
   const mk = (role, extra) => { const st = fresh({ realm: 8, top: 8 }); st.role = role; Object.assign(st, extra || {}); st.q = []; st.cur = null; X.devAscend(st, r); return st.legacy; };
   const a = mk({ k: 'sect', rank: 5 }, { disciple: { k: 'pick', n: '林照' } });
-  ok(/傳給了徒兒林照/.test(a.story) && a.person.disc, '有宗門、有弟子：傳劍給徒兒');
+  ok(/留給了徒兒林照/.test(a.story) && a.person.disc && /掌門令/.test(a.story), '有宗門、有弟子：掌門令留給徒兒');
   const b = mk({ k: 'rogue', rank: 0 }, { disciple: { k: 'orphan', n: '寧兒' } });
   ok(!/傳給了徒兒/.test(b.story) && /埋在/.test(b.story), '無宗無派的人不會傳劍給弟子');
   const c = mk({ k: 'demon', path: 'cult' }, { disciple: { k: 'heir', n: '阿蠻' } });
   ok(/魔劍/.test(c.story) && c.person.t === '傳人', '魔教教主：留給傳人');
-  const d = mk({ k: 'demon', path: 'hehuan', rank: 0 });
-  ok(/合歡宗|鴛鴦|溫柔鄉/.test(d.story), '合歡宗：遺念在合歡宗');
-  const e = mk({ k: 'demon', path: 'lone' }, { ties: { girl: 1 } });
-  ok(/阿月/.test(e.story), '魔修收下過小女孩的餅：故人是她');
+  const d = mk({ k: 'demon', path: 'hehuan', rank: 0 }, { bonds: { shifu: { t: '師父', n: '玄微真人', w: 1 }, hhlord: { t: '合歡宗主', n: '花解語', w: 9 } } });
+  ok(/藏在/.test(d.story) && /合歡宗的聖子令牌/.test(d.story) && /合歡宗主花解語/.test(d.story), '合歡宗聖子：藏劍，聖子令牌留給宗主');
+  const e = mk({ k: 'demon', path: 'lone' }, { bonds: { shifu: { t: '師父', n: '玄微真人', w: 1 }, achild: { t: '正道長老', n: '阿月', w: 9 } } });
+  ok(/阿月/.test(e.story), '魔修收下過小女孩的餅（而且重逢過）：故人是她');
 }
 // 12. 宗門威望
 {
