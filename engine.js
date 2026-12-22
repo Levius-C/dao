@@ -44,6 +44,9 @@
  *  道號的收集跨世保存（由畫面那端保存，開局時放進 st.known）；收集過的道號會在劇情裡被當成前人的傳說提起。
  *  上古傳承：第二世起第一次進入元嬰時有機會遇到，承其道統就得到那個道號（金色的拿它進化前的道號）並直接踏入化神；
  *  繼承來的道號，點畫面下方的名號看得到它的晉升條件。
+ *  輪迴一脈（v1.0.3）：接上前世道果、直入大乘時立刻擬道號，一邊必定是輪迴道君（魔修是輪迴魔君），另一邊照常擬；
+ *  輪迴道君、輪迴魔君只能這樣拿到，也不會被上古傳承傳下去。輪迴道君只分正魔（宗門、散修都算），可進化成混沌帝君；輪迴魔君可進化成萬象天魔。
+ *  金色進化一世只有一次機會：帶著前身道號碰上會進化的事件，不論選哪邊、成敗，這次就是那一次（st.flags['evo:金色道號']）。
  *
  * 成就：每次選擇記下發生的事（facts），ACH 依狀態與這些事判斷是否達成；成就紀錄由畫面那端保存。
  */
@@ -350,8 +353,8 @@
     L: { t: '此世從頭修起', x: 40, d: 20 }, R: { t: '接上前世道果，直入大乘' },
   };
 
-  let EV = [], BY = {}, SD = {};
-  function setData(list) { EV = list; BY = {}; list.forEach(e => { BY[e.id] = e; }); SD = list.SD || {}; }
+  let EV = [], BY = {}, SD = {}, EVO = {};
+  function setData(list) { EV = list; BY = {}; list.forEach(e => { BY[e.id] = e; }); SD = list.SD || {}; EVO = {}; }
   const has = id => !!BY[id];
 
   function newGame(life) {
@@ -535,9 +538,11 @@
     { id: 'yuheng', camp: 'z', r: 2, name: '玉衡真人', cond: '化神時已是宗門長老。', test: st => st.role.k === 'sect' && st.role.rank >= 4 },
     { id: 'yiye', camp: 'z', r: 2, name: '一葉真人', cond: '名字裡有「葉」。', test: st => hasName(st, '葉') },
     { id: 'wuming', camp: 'z', r: 2, name: '無名劍客', evo: 'wuzun', nameless: true, cond: '這一世沒有取名。', test: st => !named(st) },
+    { id: 'lunhuiz', camp: 'z', r: 2, name: '輪迴道君', evo: 'hundun', leap: true, orth: true, cond: '轉世之後接上前世道果，直入大乘。' },
     { id: 'tianyan', camp: 'z', r: 3, name: '天衍道君', from: 'tianji', cond: '天機子在煉虛之後帶著天機鏡「窺天」，逆天成功。' },
     { id: 'taiezun', camp: 'z', r: 3, name: '太阿劍尊', from: 'wenjian', cond: '問劍子在煉虛之後帶著太阿劍，勝過劍靈。' },
     { id: 'wuzun', camp: 'z', r: 3, name: '無名天尊', from: 'wuming', cond: '無名劍客在天下大會或正魔大戰勝出之後，依舊不留名號。' },
+    { id: 'hundun', camp: 'z', r: 3, name: '混沌帝君', from: 'lunhuiz', orth: true, cond: '輪迴道君請進了那位等了六千年的前世故友，喚醒前世的記憶。' },
     { id: 'modao', camp: 'm', r: 1, name: '魔道子', base: true, evo: 'tianmo', cond: '化神時已入魔道。' },
     { id: 'xueshou', camp: 'm', r: 1, name: '血手人屠', cond: '元嬰之前殺孽極重。', test: st => trait(st, 'sha', 1) },
     { id: 'youming', camp: 'm', r: 1, name: '幽冥子', cond: '元嬰之前淡泊名利。', test: st => trait(st, 'dan') },
@@ -547,9 +552,11 @@
     { id: 'jile', camp: 'm', r: 2, name: '極樂真君', cond: '化神時是合歡宗聖子或宗主。', test: st => st.role.path === 'hehuan' },
     { id: 'xiaosha', camp: 'm', r: 2, name: '蕭殺魔君', cond: '名字裡有「蕭」。', test: st => hasName(st, '蕭') },
     { id: 'wumian', camp: 'm', r: 2, name: '無面魔', evo: 'wuxiang', nameless: true, cond: '這一世沒有取名。', test: st => !named(st) },
+    { id: 'lunhuim', camp: 'm', r: 2, name: '輪迴魔君', evo: 'wanxiang', leap: true, cond: '入魔之後接上前世道果，直入大乘。' },
     { id: 'tianmo', camp: 'm', r: 3, name: '天魔子', from: 'modao', cond: '魔道子在大乘期的最後，斬落正道魁首。' },
     { id: 'wanzun', camp: 'm', r: 3, name: '萬魔天尊', from: 'wanmo', cond: '萬魔教主兩度擊退正道聯軍，受萬魔朝拜。' },
     { id: 'wuxiang', camp: 'm', r: 3, name: '無相天魔', from: 'wumian', cond: '無面魔在煉虛之後，從誅魔榜上抹去自己的名字。' },
+    { id: 'wanxiang', camp: 'm', r: 3, name: '萬象天魔', from: 'lunhuim', cond: '輪迴魔君在神魔殘魂相爭時坐收漁利，把神魔都吞了。' },
     { id: 'xianyun', camp: 's', r: 1, name: '閒雲散人', base: true, cond: '化神時是散修。' },
     { id: 'duxing', camp: 's', r: 1, name: '獨行客', evo: 'mengzhu', cond: '元嬰之前殺伐果斷。', test: st => trait(st, 'sha') },
     { id: 'yehe', camp: 's', r: 1, name: '野鶴道人', evo: 'xiaoyao', cond: '元嬰之前淡泊名利。', test: st => trait(st, 'dan') },
@@ -563,31 +570,40 @@
   ];
   const TBY = Object.fromEntries(TITLES.map(t => [t.id, t]));
   const campOf = st => (isDemon(st) ? 'm' : st.role && st.role.k === 'sect' ? 'z' : 's');
+  // 道號合不合現在的陣營：一般看正道／魔道／散修；標了 orth 的（輪迴一脈）只分正魔，宗門、散修都算
+  const campFits = (st, T) => (T.orth ? !isDemon(st) : campOf(st) === T.camp);
   const titleName = st => (st.title && TBY[st.title.id] ? TBY[st.title.id].name : '');
   function callName(st) { return titleName(st) || (named(st) ? st.name : isDemon(st) ? '無名魔頭' : '無名修士'); }
   function fullName(st) { const t = titleName(st); return t && named(st) ? t + st.name : callName(st); }
   function legendName(st) { const id = st.cur && st.cur.lg; return (id && TBY[id] && TBY[id].name) || '前輩'; }
   const baseOf = id => (TBY[id] && TBY[id].from) || id;
-  const eligible = (st, camp) => TITLES.filter(t => t.camp === camp && t.r < 3 && (t.base || (t.test && t.test(st))));
+  const eligible = (st, camp) => TITLES.filter(t => t.camp === camp && t.r < 3 && !t.leap && (t.base || (t.test && t.test(st))));
   // 擬的兩個道號：一邊是條件符合中最難得的（紫色優先；沒取名時一定是無名的那個），另一邊隨機放另一個符合的；
   // 只符合保底時，另一邊是「暫不取道號」（煉虛時再問一次；那一次就是「此生不取道號」）
-  function titleChoices(st, rng, last) {
+  function titlePair(st, rng, last) {
     const el = eligible(st, campOf(st)), base = el.find(t => t.base), rest = el.filter(t => !t.base), no = last ? 'never' : 'defer';
-    if (!rest.length) return rng() < 0.5 ? [base.id, no] : [no, base.id];
+    if (!rest.length) return [base.id, no];
     const nl = rest.find(t => t.nameless), top = Math.max(...rest.map(t => t.r));
-    const A = nl || pick(rest.filter(t => t.r === top), rng), B = pick(el.filter(t => t !== A), rng);
-    return rng() < 0.5 ? [A.id, B.id] : [B.id, A.id];
+    const A = nl || pick(rest.filter(t => t.r === top), rng);
+    return [A.id, pick(el.filter(t => t !== A), rng).id];
   }
+  const shuffle2 = (p, rng) => (rng() < 0.5 ? p : [p[1], p[0]]);
+  const titleChoices = (st, rng, last) => shuffle2(titlePair(st, rng, last), rng);
+  // 接上前世道果：立刻擬道號。一邊必定是輪迴道君（魔修是輪迴魔君），另一邊是照常擬出的那個最難得的；已經有道號（上古傳承）就是保留它
+  const leapChoices = (st, rng) => shuffle2([isDemon(st) ? 'lunhuim' : 'lunhuiz', st.title && TBY[st.title.id] ? st.title.id : titlePair(st, rng, true)[0]], rng);
   function setTitle(st, id, inh) {
     if (!TBY[id]) return;
     st.title = { id, inh: !!inh }; st.tAsk = 2;
     st.sched = st.sched.filter(x => x.sp !== 'title');
     F(st, 'title:' + id);
   }
-  // 金色道號：帶著指定的道號、還在同一個陣營，才進化得了
+  // 金色道號：帶著指定的道號、還在同一個陣營，而且這一世還沒用掉那唯一的一次機會，才進化得了
+  const canEvolve = (st, gid) => { const G = TBY[gid]; return !!G && !!st.title && G.from === st.title.id && campFits(st, G) && !st.flags['evo:' + gid]; };
+  // 一張事件可能讓哪些道號進化（選項或結果裡的 evolve）
+  const evoIdsOf = e => EVO[e.id] || (EVO[e.id] = [...new Set(['L', 'R', 'Rx'].flatMap(s => (e[s] ? [e[s].evolve, ...(e[s].rand || []).map(o => o.evolve)] : [])).filter(Boolean))]);
   function evolve(st, gid) {
     const G = TBY[gid];
-    if (!G || !st.title || G.from !== st.title.id || campOf(st) !== G.camp) return false;
+    if (!canEvolve(st, gid)) return false;
     st.title = { id: gid, inh: !!st.title.inh };
     F(st, 'title:' + gid); F(st, 'evolve');
     st.q.push({ t: 'msg', sp: '道號', g: '號', k: 'x', a: 'x_title', tx: `從此，修真界都稱你為「${G.name}」。` });
@@ -601,7 +617,7 @@
       evo: st.title.inh && E ? { name: E.name, cond: E.cond } : null, top: st.title.inh && !E };
   }
   // 上古傳承：收集過、和現在同一個陣營的道號；有名字的人不會承到「無名」的道號
-  const inheritCands = st => (st.known || []).filter(id => { const T = TBY[id], B = TBY[baseOf(id)]; return !!T && T.camp === campOf(st) && !(B && B.nameless && named(st)); });
+  const inheritCands = st => (st.known || []).filter(id => { const T = TBY[id], B = TBY[baseOf(id)]; return !!T && !!B && !B.leap && T.camp === campOf(st) && !(B.nameless && named(st)); });
 
   // ── 特殊卡：本命飛劍、道號、交代後事不耗壽命也不算一件事；上古傳承和一般事件一樣過一段歲月 ──
   const SPC = { sword: 1, title: 1, will: 1, inherit: 1 };
@@ -615,7 +631,7 @@
   const schedSp = (st, sp, at, fin) => { if (!st.sched.some(x => x.sp === sp)) st.sched.push(fin ? { sp, at, fin: 1 } : { sp, at }); };
   function prepSp(st, c, rng) {
     if (c.k === 'sword') { const a = pick(SWORDS, rng); c.o = [a, pick(SWORDS.filter(x => x !== a), rng)]; }
-    else if (c.k === 'title') c.o = titleChoices(st, rng, !!c.fin || st.tAsk >= 1);
+    else if (c.k === 'title') c.o = c.lp ? leapChoices(st, rng) : titleChoices(st, rng, !!c.fin || st.tAsk >= 1);
     else if (c.k === 'will' && c.n === 0) {
       if (!swordOf(st)) st.sword = pick(SWORDS, rng);
       const spec = placeSpec(st), A = spec.length ? pick(spec, rng) : 'cave';
@@ -673,7 +689,7 @@
       if (q.flag && !st.flags[q.flag]) return false;
       if (q.war && (st.dd.war || 0) < q.war) return false;
       if (q.dan && !trait(st, 'dan', q.dan === 'top' ? 1 : 0)) return false;
-      if (q.title) { const T = TBY[q.title]; if (!T || !st.title || st.title.id !== q.title || campOf(st) !== T.camp) return false; }
+      if (q.title) { const T = TBY[q.title]; if (!T || !st.title || st.title.id !== q.title || !campFits(st, T)) return false; }
       return true;
     };
     const Ro = st.role, dem = isDemon(st);
@@ -719,6 +735,9 @@
     if (st.cur && st.cur.t === 'ev' && !has(st.cur.id)) st.cur = null;   // 舊存檔的事件已被移除
     if (st.cur && st.cur.t === 'blood') st.cur = { t: 'bt' };            // 舊存檔：血祭卡改成突破卡
     if (st.cur && st.cur.t === 'sp' && !SPC[st.cur.k]) st.cur = null;                 // 不認得的特殊卡
+    // 舊存檔（v1.0.2 以前）：接上前世道果之後沒有立刻擬道號，這一世就補上（天劫、奪舍進行中的不插）
+    if (!st.end && !st.title && st.tAsk < 2 && (st.hist || []).some(h => h.leap) && !(st.cur && ['trib', 'duo', 'end'].includes(st.cur.t))
+      && ![st.cur, ...st.q].some(x => x && x.t === 'sp' && x.k === 'title' && x.lp)) st.q.unshift({ t: 'sp', k: 'title', lp: 1 });
     if (!st.cur) st.cur = st.q.length ? st.q.shift() : (st.end ? { t: 'end', kind: st.end.kind } : draw(st, rng));
     if (st.cur.t === 'sp' && !st.cur.o && st.cur.tid == null) {
       prepSp(st, st.cur, rng);
@@ -877,7 +896,8 @@
       case 'ev': {
         const e = BY[c.id], dem = isDemon(st), hh = dem && st.role.path === 'hehuan';
         let tx = (hh && e.txH) || (dem && e.txD) || e.tx;
-        if (e.txF && st.flags[e.txF.flag]) tx = e.txF.tx;          // 發生過某件事之後的文字（例：前任教主死了，換新教主）
+        if (e.txF && st.flags[e.txF.flag]) tx = e.txF.tx;
+        if (e.txT && st.title && st.title.id === e.txT.title) tx = e.txT.tx;   // 帶著某個道號時看到的文字          // 發生過某件事之後的文字（例：前任教主死了，換新教主）
         if (c.lg && e.txL) tx = e.txL;                              // 提到前人道號的文字
         const V = e.vars && c.vi != null ? e.vars[c.vi] : null;     // 變體
         if (V && V.tx) tx = V.tx;
@@ -955,9 +975,10 @@
         if (id === 'defer') return Object.assign(opt('暫不取道號'), { notes: ['煉虛時會再問一次'] });
         if (id === 'never') return Object.assign(opt('此生不取道號'), { notes: ['這一世不會再問'] });
         const T = TBY[id];
+        if (st.title && st.title.id === id) return Object.assign(opt(`保留「${T.name}」`), { notes: [`${RANK_T[T.r]}・${RANK_W[T.r]}`, '目前的道號'] });
         return Object.assign(opt(`就叫「${T.name}」`), { notes: [`${RANK_T[T.r]}・${RANK_W[T.r]}`, (st.known || []).includes(id) ? '前世收集過' : '新的道號'] });
       };
-      const head = c.fin ? '修真界又為你擬了道號，這一次總該選一個了：' : st.realm === 4 ? '踏入化神之後，你的名字開始在修真界流傳，眾人也為你擬了道號：'
+      const head = c.lp ? '前世的道果一一歸位，修真界也想起了你前世的名號，為你擬了道號：' : c.fin ? '修真界又為你擬了道號，這一次總該選一個了：' : st.realm === 4 ? '踏入化神之後，你的名字開始在修真界流傳，眾人也為你擬了道號：'
         : `踏入${REALMS[st.realm]}期之後，修真界終於有人為你擬了道號：`;
       return { sp: '道號', g: '號', k: 'x', a: 'x_title', tx: head + c.o.filter(id => TBY[id]).map(id => `「${TBY[id].name}」`).join('、') + '。', L: lab(c.o[0]), R: lab(c.o[1]) };
     }
@@ -1054,6 +1075,8 @@
     if (fx.keep && !st.keeps.includes(fx.keep)) st.keeps.push(fx.keep);
     if (fx.unkeep) st.keeps = st.keeps.filter(k => k !== fx.unkeep);
     if (fx.evolve) evolve(st, fx.evolve);
+    // 帶著前身道號碰上會進化的事件：不論選哪邊、成敗，這一世的機會就用掉了
+    if (ev) for (const gid of evoIdsOf(ev)) if (canEvolve(st, gid)) st.flags['evo:' + gid] = 1;
     if (fx.furnace) { st.hh.furnace = true; st.hh.done = true; F(st, 'hh:furnace'); }
     if (fx.dropFurnace) { st.hh.furnace = false; F(st, 'hh:drop'); }
     if (fx.join) joinHehuan(st);
@@ -1142,7 +1165,8 @@
     F(st, 'leap');
     if (isDemon(st) && st.role.path === 'wanted' && !st.sched.some(s => s.id === 'd_path')) st.sched.push({ id: 'd_path', at: st.cards + 1 });
     st.q.push({ t: 'msg', sp: '前世道果', g: REALMS[to][0], k: 'x', a: 'leap', tx: `前世的道果一一歸位，你一步跨過數個大境界，直入${REALMS[to]}期。接下來，只待渡劫飛昇。` });
-    if (!st.title && st.tAsk < 2) schedSp(st, 'title', st.cards + 1, st.tAsk >= 1);
+    st.sched = st.sched.filter(x => x.sp !== 'title');
+    st.q.push({ t: 'sp', k: 'title', lp: 1 });   // 道果歸位，立刻擬道號（必定有輪迴道君／輪迴魔君可選）
   }
 
   function memo(st) {
@@ -1359,7 +1383,8 @@
         else if (c.k === 'title') {
           const id = c.o[i];
           st.sched = st.sched.filter(x => x.sp !== 'title');
-          if (id === 'defer') { st.tAsk = 1; say('道號', '號', 'x_title', '你笑著推辭了：「道號這種東西，等到了煉虛再說吧。」'); }
+          if (st.title && st.title.id === id) { st.tAsk = 2; say('道號', '號', 'x_title', `你還是用原本的道號「${TBY[id].name}」。`); }
+          else if (id === 'defer') { st.tAsk = 1; say('道號', '號', 'x_title', '你笑著推辭了：「道號這種東西，等到了煉虛再說吧。」'); }
           else if (id === 'never') { st.tAsk = 2; say('道號', '號', 'x_title', '你還是推辭了。這一世，你就用自己的名字走下去。'); }
           else { setTitle(st, id, false); say('道號', '號', 'x_title', `從此，修真界都稱你為「${TBY[id].name}」。`); }
         } else if (c.k === 'will') {
