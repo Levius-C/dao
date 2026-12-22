@@ -563,8 +563,9 @@ button{font:inherit}
   let resets = 0, devOpen = false;
   let st = null, dev = false, best = 0, lives = [], naming = false, busy = false, drag = null, preview = null, V = null, lastBag = {}, lastMemo = 0, ach = {}, titles = {};
   let world = null, freshWorld = false;   // 跨世的世界（v2.0.0）；freshWorld：這次打開網頁才建立（舊存檔第一次升級）
+  let achR = 0;                           // 上次清除全部成就的時間：比它早達成的成就，雲端合併時不算
 
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ st, dev, best, ach, lives, titles, world })); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ st, dev, best, ach, achR, lives, titles, world })); } catch (e) {} };
   // 道號收集：只留認得的道號，欄位只收數字與布林
   const cleanTitles = o => { const out = {}; if (o && typeof o === 'object') for (const id of Object.keys(o)) if (X.TBY[id] && o[id] && typeof o[id] === 'object') out[id] = { life: Math.max(1, Math.floor(+o[id].life) || 1), at: +o[id].at || 0, inh: !!o[id].inh }; return out; };
   const knownIds = () => Object.keys(titles).filter(id => X.TBY[id]);
@@ -593,6 +594,7 @@ button{font:inherit}
       life: Math.max(1, Math.floor(+l.life) || 1), name: X.cleanName(l.name) || '無名', title: X.TITLES.some(t => t.name === l.title) ? l.title : '',
       end: String(l.end || '').slice(0, 8), realm: String(l.realm || '').slice(0, 10), years: Math.max(0, Math.round(+l.years) || 0), duo: !!l.duo }));
     ach = (s && s.ach) || (load() || {}).ach || {};
+    achR = Math.max(0, +((s && s.achR) || (load() || {}).achR) || 0);
     titles = cleanTitles((s && s.titles) || (load() || {}).titles);
     const rw = (s && s.world) || (load() || {}).world;
     world = cleanWorld(rw);
@@ -1092,11 +1094,18 @@ button{font:inherit}
     // ── v2.0.0：宗門、佛門、天缺與終局 ──
     const go = () => { save(); closeMenu(); render(true); checkAch(st.facts || []); gotWorld(st.facts || []); };
     const fresh = (ov, life) => { const nm = st.name; st = newLife(X.newGame(life || Math.max(2, st.life)), ov); st.name = nm || null; X.advance(st, Math.random); go(); setTimeout(maybeAskName, 400); };
-    if (a === 'wunlock' || a === 'wreset') {
-      if (a === 'wunlock') for (const k of X.SECT_IDS) if (k !== 'wd') world.sects[k] = 1;
-      else { world.sects = {}; world.end = null; }
+    if (a === 'wunlock') {
+      for (const k of X.SECT_IDS) { if (k !== 'wd') world.sects[k] = 1; }
       save(); pushCloud(); closeMenu(); render(false);
-      showToast(a === 'wunlock' ? '已解鎖全部宗門，下一世起出現在問道卡' : '已重置世界：宗門與大結局都清空了');
+      showToast('已解鎖全部宗門，下一世起出現在問道卡');
+      return;
+    }
+    // 全新的世界：宗門與大結局清空，紀元加一（雲端、別的裝置上的舊世界不會再合併回來），從第 1 世重新開始，這一世就沒有問道卡
+    if (a === 'wreset') {
+      world = cleanWorld({ era: world.era + 1 });
+      st = newLife(X.newGame(1)); X.advance(st, Math.random);
+      save(); pushCloud(); closeMenu(); render(true); setTimeout(maybeAskName, 400);
+      showToast('已重置世界：宗門與大結局都清空了，從第 1 世重新開始');
       return;
     }
     if (a.startsWith('t:')) return fresh({ tier: a.slice(2), over: false });
@@ -1139,7 +1148,7 @@ button{font:inherit}
   const devSc = $('devSc'), devNote = () => { const o = devSc.selectedOptions[0]; $('devScNote').textContent = (o && o.dataset.n) || ''; };
   devSc.addEventListener('change', devNote); devNote();
   $('devGo').addEventListener('click', () => runDev(devSc.value));
-  $('worldReset').addEventListener('click', () => askConfirm('重置世界？', '已解鎖的宗門與大結局都會清空，下一世起生效。道號、殘卷、成就與歷世不受影響。', '重置', () => runDev('wreset')));
+  $('worldReset').addEventListener('click', () => askConfirm('重置世界？', '已解鎖的宗門與大結局都會清空，並從第 1 世重新開始。道號、殘卷、成就與歷世不受影響。', '重置', () => runDev('wreset')));
   function renderDev() {
     const on = X.SECT_IDS.filter(k => k !== 'wd' && world.sects[k]).map(k => X.SECTS[k].name);
     $('devWorld').textContent = `已解鎖宗門：${on.length ? on.join('、') : '無'}｜這一世的天缺：${(st.wd && st.wd.tier && X.TIER_NAME[st.wd.tier]) || '無'}｜大結局：${world.end ? '已達成' : '尚未'}`;
@@ -1222,7 +1231,7 @@ button{font:inherit}
     if (ch) { save(); pushCloud(); }
   }
   $('titReset').addEventListener('click', () => askConfirm('清空道號收集？', '收集過的道號會全部清空，雲端紀錄也一樣，無法復原。', '清空',
-    () => { titles = {}; save(); pushCloud(); render(false); renderTit(); }));
+    () => { titles = {}; world.era += 1; save(); pushCloud(); render(false); renderTit(); }));
 
   // ── 成就 ──
   const popQ = [];
@@ -1262,7 +1271,7 @@ button{font:inherit}
     }
   }
   $('achReset').addEventListener('click', () => askConfirm('清除全部成就？', '已達成的成就會全部清除，雲端紀錄也一樣，無法復原。', '清除',
-    () => { ach = {}; save(); pushCloud(); render(false); renderAch(); }));
+    () => { ach = {}; achR = Date.now(); save(); pushCloud(); render(false); renderAch(); }));
 
   // 分享：用這個網頁目前的網址（放到哪裡都抓得到）；手機有系統分享就用，否則複製連結
   $('shareBtn').addEventListener('click', async () => {
@@ -1290,7 +1299,10 @@ button{font:inherit}
       if (!snap.exists && snap.metadata && snap.metadata.fromCache) return;   // 還不確定雲端有沒有資料，先不寫
       const data = (snap.exists && snap.data()) || {}, remote = data.ach || {}, rt = cleanTitles(data.titles), rw = data.world ? cleanWorld(data.world) : null;
       let gained = false;
-      for (const k in remote) if (!(k in ach) && X.ACH.some(a => a.id === k)) { ach[k] = remote[k]; gained = true; }
+      const rAr = Math.max(0, +data.achR || 0);
+      if (rAr > achR) achR = rAr;   // 另一台裝置清除過成就
+      for (const k in remote) if (X.ACH.some(a => a.id === k) && +remote[k] > achR && !(+ach[k] > achR)) { ach[k] = remote[k]; gained = true; }   // 這台沒有、或這台的是清除之前的
+      for (const k of Object.keys(ach)) if (!(+ach[k] > achR)) { delete ach[k]; gained = true; }   // 清除之前達成的不算
       if (rw && rw.era > world.era) { titles = rt; world = rw; gained = true; }   // 另一台裝置清除過道號：以較新的紀元為準
       else if (!rw || rw.era === world.era) {
         for (const k in rt) if (!(k in titles)) { titles[k] = rt[k]; gained = true; }
@@ -1304,17 +1316,17 @@ button{font:inherit}
       cloud = doc;
       if (gained) { save(); render(false); }
       const sameW = !!rw && rw.era === world.era && Object.keys(world.sects).every(k => rw.sects[k]) && !!rw.end === !!world.end;
-      if (!sameW || Object.keys(ach).some(k => !(k in remote)) || Object.keys(remote).some(k => !(k in ach)) || Object.keys(titles).some(k => !(k in rt))) pushCloud();
+      if (!sameW || rAr !== achR || Object.keys(ach).some(k => !(k in remote)) || Object.keys(remote).some(k => !(k in ach)) || Object.keys(titles).some(k => !(k in rt)) || Object.keys(rt).some(k => !(k in titles))) pushCloud();
     } catch (e) { /* 留在本機 */ }
   }
   function pushCloud() {
     if (!cloud) return;
     if (pushing) { again = true; return; }
     pushing = true;
-    cloud.set({ v: 1, ach: Object.assign({}, ach), titles: Object.assign({}, titles), world: JSON.parse(JSON.stringify(world)) }).catch(() => {}).finally(() => { pushing = false; if (again) { again = false; pushCloud(); } });
+    cloud.set({ v: 1, ach: Object.assign({}, ach), achR, titles: Object.assign({}, titles), world: JSON.parse(JSON.stringify(world)) }).catch(() => {}).finally(() => { pushing = false; if (again) { again = false; pushCloud(); } });
   }
 
-  window.claude?.hot?.snapshot?.(() => ({ st, dev, best, ach, lives, titles, world }));
+  window.claude?.hot?.snapshot?.(() => ({ st, dev, best, ach, achR, lives, titles, world }));
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
