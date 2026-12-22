@@ -33,19 +33,19 @@ const allText = st => [st.cur, ...st.q].filter(c => c && c.t === 'msg').map(c =>
   const s3 = fresh({ realm: 7, top: 7, pool: 20000, xiu: 60, dao: 60 }, SECT);
   X.devSet(s3, { xiu: 100, dao: 100 }, r);
   ok(s3.cur.t === 'bt', '正道修士大乘圓滿：直接突破');
-  // 正道大能：四種出身輪流
-  const d = fresh({ realm: 4, top: 4, pool: 4000, stone: 100 }, Object.assign({}, DEMON));
+  // 正道大能：出身輪流（v2.0.0：問道宗之外的四種要宗門解鎖之後才會派人，這裡全部解鎖）
+  const d = fresh({ realm: 4, top: 4, pool: 4000, stone: 100, wd: X.mkWorld([], { sects: { jian: 1, tianji: 1, zhifa: 1, fo: 1 } }, 2) }, Object.assign({}, DEMON));
   const sps = [];
-  for (let i = 0; i < 4; i++) { put(d, 'd_judge'); const v = X.view(d); sps.push(v.sp); d.stone = 100; X.choose(d, 'L', r); flush(d); }
-  ok(new Set(sps).size === 4, '正道大能：前四次是四種不同的出身（' + sps.join('、') + '）');
+  for (let i = 0; i < 5; i++) { put(d, 'd_judge'); const v = X.view(d); sps.push(v.sp); d.stone = 100; X.choose(d, 'L', r); flush(d); }
+  ok(new Set(sps).size === 5, '正道大能：前五次是五種不同的出身（' + sps.join('、') + '）');
   put(d, 'd_judge'); const v5 = X.view(d);
-  ok(sps.includes(v5.sp), '四種都出現過之後才重複');
+  ok(sps.includes(v5.sp), '五種都出現過之後才重複');
   const foes = {};
   for (let i = 0; i < 400; i++) { put(d, 'd_judge'); const k = X.view(d).sp; (foes[k] || (foes[k] = new Set())).add(X.choiceOf(d, 'R').foe); }
   const fs = k => [...(foes[k] || [])].sort().join('');
-  ok(Object.keys(foes).length === 4 && fs('劍宗太上長老') === '大圓滿' && fs('執法殿主') === '大圓滿' && /後期/.test(fs('佛門高僧')) && /後期/.test(fs('天機閣主')),
-    '各出身的實力不同：劍宗、執法殿是大圓滿，佛門、天機閣有時是後期');
-  ok(X.optFor(d, BY.d_judge, 'R').rand.some(o => /本命劍|金身|推演盤|執法殿/.test(o.m)), '打贏、打輸的話依出身不同');
+  ok(Object.keys(foes).length === 5 && fs('問道宗太上長老') === '大圓滿' && fs('劍閣太上長老') === '大圓滿' && fs('執法殿主') === '大圓滿' && /後期/.test(fs('佛門高僧')) && /後期/.test(fs('天機門主')),
+    '各出身的實力不同：問道宗、劍閣、執法殿是大圓滿，佛門、天機門有時是後期');
+  ok(X.optFor(d, BY.d_judge, 'R').rand.some(o => /本命劍|金身|推演盤|執法殿|問道宗/.test(o.m)), '打贏、打輸的話依出身不同');
   // 魔教教主：打贏之後換新任教主
   const o = fresh({ realm: 4, top: 4, pool: 4000 }, SECT);
   put(o, 'o_duel', { R: 0 });
@@ -57,7 +57,7 @@ const allText = st => [st.cur, ...st.q].filter(c => c && c.t === 'msg').map(c =>
 
 // ── 問題 2、3：遺念只從真實經歷挑；沒有道侶；天機鏡不當信物 ──
 {
-  ok(!/道侶/.test(require('fs').readFileSync(__dirname + '/../engine.js', 'utf8') + require('fs').readFileSync(__dirname + '/../data.js', 'utf8')), '遊戲裡不再有道侶');
+  ok(!/道侶/.test(require('fs').readFileSync('./engine.js', 'utf8') + require('fs').readFileSync('./data.js', 'utf8')), '遊戲裡不再有道侶');
   // 本命飛劍：結丹後兩三張卡內，不耗壽命
   const st = fresh({ realm: 1, top: 1, pool: 300, xiu: 100, dao: 100, stone: 60 }, SECT);
   st.q = [{ t: 'bt' }]; st.cur = null; X.advance(st, r);
@@ -148,7 +148,7 @@ const allText = st => [st.cur, ...st.q].filter(c => c && c.t === 'msg').map(c =>
 
 // ── 新增 2、3：道號 ──
 {
-  ok(X.TITLES.length === 38 && X.TITLES.filter(t => t.r === 1).length === 15 && X.TITLES.filter(t => t.r === 2).length === 13 && X.TITLES.filter(t => t.r === 3).length === 10, '38 個道號（v1.0.3 加了輪迴一脈四個）：藍 15、紫 13、金 10');
+  ok(X.TITLES.length === 44 && X.TITLES.filter(t => t.r === 1).length === 17 && X.TITLES.filter(t => t.r === 2).length === 15 && X.TITLES.filter(t => t.r === 3).length === 12, '44 個道號（v2.0.0 加了佛門六個；v1.0.3 加了輪迴一脈四個）：藍 15、紫 13、金 10');
   ok(X.TBY.tingyu.name === '聽雨真人' && X.TBY.fulong.name === '伏龍真人', '改名：聽雨真人、伏龍真人');
   // 化神第 2～4 張卡出現，不耗壽命
   const st = fresh({ realm: 3, top: 3, pool: 1000, xiu: 100, dao: 100, stone: 60 }, SECT); st.name = '陸淵';

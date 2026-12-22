@@ -1,6 +1,7 @@
 // sim.js — 用不同的玩家習慣跑上千局，檢查每個境界要幾張卡才突破、會不會常常壽終或跌境。
 // 用法：node sim.js [局數] [只跑某個習慣]
-// 環境變數：START=new|ortho|demon|hehuan|duo 起點；BLOOD=0~1 見到血祭時接受的機率（預設 0.5）；DUO=0~1 天劫失敗時奪舍的機率（預設 1）；
+// 環境變數：SECT=wd|jian|tianji|zhifa|fo 這一世拜入的宗門（v2.0.0）；TIER=none|jun|zs|ms|sk 天缺；
+//          START=new|ortho|demon|hehuan|duo 起點；BLOOD=0~1 見到血祭時接受的機率（預設 0.5）；DUO=0~1 天劫失敗時奪舍的機率（預設 1）；
 //          JOIN=0~1 收服仙子後加入合歡宗的機率（預設 0.5）；ACH=1 列成就解鎖率；SPLIT=1 正道／魔修分開列；EFF、AMP、LOSS 覆寫倍率
 const XX = require('../engine.js');
 const EVENTS = require('../data.js');
@@ -92,7 +93,13 @@ function pickUtil(st, v, r, sigma) {
 
 function play(policy, seed, start) {
   const r = rngOf(seed);
-  let st = XX.newGame(1);
+  let st = XX.newGame(process.env.TIER ? 2 : 1);
+  if (process.env.SECT || process.env.TIER) {
+    st.known = []; st.knownAt = 1; st.wdStarted = true;
+    st.wd = { tier: process.env.TIER || null, sects: ['jian', 'tianji', 'zhifa', 'fo'], over: false, ten: false };
+    if (process.env.SECT) XX.joinSect(st, process.env.SECT);
+    st.facts = []; st.roleFx = null;
+  }
   if (start === 'demon') st = XX.devDemon(st, r);
   else if (start === 'ortho') st = XX.devOrtho(st, r);
   else if (start === 'hehuan') st = XX.devHehuan(st, r);
@@ -132,11 +139,14 @@ function play(policy, seed, start) {
   }
   const demon = XX.isDemon(st);
   const R = st.role;
-  const path = demon ? (R.path === 'hehuan' ? (R.rank ? '合歡宗主' : '合歡聖子') : R.path === 'cult' ? '魔教教主' : R.path === 'lone' ? '散魔' : '入魔未擇路')
+  const path = demon ? (R.path === 'hehuan' ? (R.rank ? '合歡宗主' : '合歡聖子') : R.path === 'cult' ? '魔教教主' : R.path === 'lone' ? '散魔' : R.path === 'fo' ? '魔佛' : '入魔未擇路')
+    : R.k === 'sect' && R.s === 'fo' ? (st.realm >= 2 ? '正佛' : '佛門弟子')
+    : R.k === 'sect' && st.log['return'] ? '離宗又回' : R.k === 'sect' && st.log['rejoin'] ? '叛逃後回宗'
     : st.log['defect'] ? '叛逃' : st.log['expel'] ? '被逐' : st.log['quit'] ? '請辭散修' : '留在宗門';
   const hunts = ['t_hunt', 't_judge', 'd_hunt', 'd_judge', 'd_list'].reduce((a, id) => a + (st.log['ev:' + id + ':L'] || 0) + (st.log['ev:' + id + ':R'] || 0), 0);
   return { end: st.end, perRealm, xFull, dFull, reached, falls: st.falls, locks, evs, btFail, stone: st.stone, ach, role: XX.roleName(st), path, hunts, demon, blood, got,
     duo: duoAt != null || !!st.end.duo, duoTop, rare, exams, hh: st.hh, rankTop: Math.max(0, ...Object.keys(st.log).filter(k => k.startsWith('rank:')).map(k => +k.slice(5))),
+    title: st.title ? st.title.id : '', evoTry: Object.keys(st.flags || {}).filter(k => k.startsWith('evo:')),
     bodhiUse: st.log['bodhi:use'] || 0, bodhiGuard: st.log['bodhi:guard'] || 0, wasDemonAt: st.log['demon'] ? (st.hist.find(h => h.blood) || {}).r : null };
 }
 
@@ -176,6 +186,10 @@ for (const pol of Object.keys(POLICIES)) {
     const dm = runs.filter(g => g.wasDemonAt != null), at = {};
     dm.forEach(g => { const k = XX.REALMS[g.wasDemonAt]; at[k] = (at[k] || 0) + 1; });
     console.log(`魔道：見到血祭 ${pc(runs.filter(g => g.blood).length, N)}  血祭入魔 ${pc(dm.length, N)}（入魔時到達`, Object.entries(at).map(([k, v]) => `${k} ${v}`).join('、'), '）');
+  }
+  if (process.env.SECT || process.env.TITLES) {
+    const tc = {}; runs.forEach(g => { if (g.title) tc[g.title] = (tc[g.title] || 0) + 1; });
+    console.log('道號：', Object.entries(tc).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${XX.TBY[k].name} ${pc(v, N)}`).join('  '));
   }
   const paths = {}; runs.forEach(g => { const Q = paths[g.path] || (paths[g.path] = { n: 0, up: 0, h: 0 }); Q.n++; if (g.end.kind === 'up' && !g.end.duo) Q.up++; Q.h += g.hunts; });
   console.log('依路線：', Object.entries(paths).map(([k, Q]) => `${k} ${pc(Q.n, N)}（飛昇 ${pc(Q.up, Q.n)}${Q.h ? `，追殺 ${(Q.h / Q.n).toFixed(1)} 次` : ''}）`).join('  '));

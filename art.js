@@ -1255,6 +1255,8 @@ const T = {
   shengnv:  { name: '聖女', face: 'fem', hair: 'woman', hc: 'k', crown: 'r', eyes: 'calm', brows: 'normal', mouth: 'line', mark: 'r', robe: 'r', collar: 'y', nose: false },
   xinmo:    { name: '心魔', face: 'oval', hair: 'wild', hc: 'k', skinC: 'v', eyes: 'glow', brows: 'normal', mouth: 'line', robe: 'k', collar: 'v', haloC: 'r', nose: false },
   tianmo:   { name: '域外天魔', face: 'square', hair: 'wild', hc: 'k', skinC: 'R', horns: 'big', elf: true, eyes: 'glow', glowC: 'y', brows: 'thick', mouth: 'fang', mark: 'y', robe: 'k', collar: 'R', armor: 'k', fur: 'R', haloC: 'r' },
+  seng:     { name: '高僧', face: 'long', hair: 'bald', eyes: 'calm', brows: 'white', mouth: 'line', robe: 'y', collar: 'r', wrinkle: true, beads: 'k' },
+  mofo:     { name: '魔佛', face: 'long', hair: 'bald', eyes: 'glow', brows: 'normal', mouth: 'line', mark: 'r', robe: 'r', collar: 'k', beads: 'r' },
   yuanhun:  { name: '冤魂', face: 'oval', hair: 'long', hc: 'g', pale: true, eyes: 'blank', brows: 'none', mouth: 'none', robe: 'w', collar: 'w', nose: false, halo: false },
 };
 exports.T = T;
@@ -1282,7 +1284,7 @@ const M = {
   s_p1: 'f:guanshi', s_p2: 'f:zhangmen', s_p3: 'p:sect', s_p4: 'f:zhanglao', s_p5: 'f:zhangmen', s_chore: 'f:guanshi', s_lib: 'p:library', s_envy: 'f:edi',
   s_grant: 't:stones', s_ledger: 't:abacus', s_dispute: 'f:dizi', s_fault: 'f:zhifa', s_pick: 'f:dizi', s_council: 'f:zhanglao', s_guard: 'p:sect#dome', s_lead: 'p:sect',
   s_summit: 'p:stage', q_quit: 'p:meadow', q_steal: 'p:door', q_demon: 'f:shizhe', q_accident: 'f:zhifa', r_market: 'p:market', r_scorn: 'f:edi', r_ally: 'f:sanxiu',
-  r_free: 'p:meadow', r_vein: 'p:vein', t_hunt: 'f:dizi', t_judge: 'f:zhifa', t_return: 'f:dizi', m_village: 'p:village#night', m_dying: 'f:dizi', m_tech: 't:book#blood',
+  r_free: 'p:meadow', r_vein: 'p:vein', t_hunt: 'f:dizi', t_judge: 'f:zhifa', t_return: 'f:dizi', r_back: 'f:shifu', m_village: 'p:village#night', m_dying: 'f:dizi', m_tech: 't:book#blood',
   m_fox: 'b:fox', m_frame: 'f:shixiong',
   // 正魔
   o_purge: 't:token#jiao', o_child: 'f:haizi', o_beg: 'f:motou', o_duel: 'f:jiaozhu', o_war: 'p:battle', o_mole: 'f:zhanglao',
@@ -1309,6 +1311,16 @@ const M = {
   v_jian: 'f:daneng', v_fo: 'p:temple', v_tianji: 't:compass', v_zhifa: 'f:zhifa',
   d_bang: 't:notice#kill', r_zhao: 'f:shizhe', z_kuitian: 't:mirror#shine', z_jianling: 't:sword', z_noname: 'p:stage',
   m_wanmo: 'f:jiaozhong', m_wuxiang: 'f:mengmian', s_xiaoyao: 'p:peak', s_league: 'f:sanxiu',
+  // v2.0.0：問道、終局、梵音、血舍利、大結局；問道宗的正道大能；各宗專屬事件、佛門、心魔
+  x_wen: 'p:sect', x_fin: 'f:shifu', fanyin: 'p:temple', fo_blood: 'f:mofo', fo_shifu: 'f:seng', v_wd: 'f:daneng',
+  fin_butian: 'p:peak', fin_sitian: 'p:rift', fin_epi: 't:stele', end_butian: 'p:peak', end_sitian: 'p:rift',
+  jg_shi: 't:stele', jg_zhong: 't:sword#planted', jg_chen: 't:sword', jg_wen: 'f:edi',
+  tj_star: 't:compass', tj_fu: 'f:shangren', tj_fan: 't:qian#xiong', tj_crack: 'p:rift',
+  zf_jimo: 't:notice#kill', zf_pan: 'f:zhifa', zf_xun: 'p:market', zf_wodi: 'f:mengmian',
+  fo_bell: 'p:temple', fo_sweep: 'f:seng', fo_alms: 'f:cunmin', fo_jie: 't:wine', fo_fan: 'p:meadow',
+  fo_jiang: 'f:seng', fo_du: 'b:wolf', fo_she: 'p:village#night', fo_ku: 't:kumu',
+  fo_sha: 'p:graves', fo_xue: 'f:mofo', fo_huang: 'p:temple', fo_wei: 'p:sect#siege',
+  z_dari: 't:lotus', m_mieshi: 'f:yuanhun', x_tq1: 'f:xinmo', x_tq2: 'p:rift',
 };
 // 變化：只有地點與物品有（人物、動物一個類型只有一張臉）
 const V = {

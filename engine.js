@@ -48,6 +48,16 @@
  *  輪迴道君、輪迴魔君只能這樣拿到，也不會被上古傳承傳下去。輪迴道君只分正魔（宗門、散修都算），可進化成混沌帝君；輪迴魔君可進化成萬象天魔。
  *  金色進化一世只有一次機會：帶著前身道號碰上會進化的事件，不論選哪邊、成敗，這次就是那一次（st.flags['evo:金色道號']）。
  *
+ * 世界（v2.0.0）：每一世都是玄微世界本源的一次推演，起點都是問道宗。跨世的世界狀態由畫面那端保存，開局時放進 st.wd（mkWorld）：
+ *  - 天缺：只看點亮的正道、魔道道號（散修不算）。正派多是正盛、魔派多是魔盛、一樣多是均勢；魔派金色比正派金色多就是失控。
+ *    第二世起，開場第一張改成玄微真人依天缺說的話；魔盛、失控時正魔對立事件提早一個境界、權重加倍；正盛時心魔權重加倍，另有兩張心魔事件。
+ *  - 宗門：開局只有問道宗與合歡宗。帶著天衍道君／無名天尊／太阿劍尊飛昇，下一世解鎖天機門／執法殿／劍閣；
+ *    用菩提珠晉升一個境界時聽見梵音，下一世解鎖佛門。有宗門解鎖時，開場之後出現問道卡，從問道宗與已解鎖的宗門挑兩個。
+ *    各宗職位名稱、掌門稱呼、師父不同（SECTS），共用的宗門事件用 {宗}{掌}{律}{職:n} 換字；佛門沒有職位，不遇到看職位的事件。
+ *  - 佛門：金丹起境界改稱舍利、法相、顯聖、涅槃、彼岸、寂滅；結丹時魔念夠重可以凝成血舍利，成為魔佛（算魔修），之後不再改變。
+ *  - 殘卷：正魔金色道號各一卷，共十卷。十卷齊了，下一世開頭出現終局選擇：現在就補天，或這一世飛昇時決定（沒入魔是補天、以魔飛昇是撕天）。
+ *    大結局之後，天缺開場、正魔之勢與終局都不再出現。
+ *
  * 成就：每次選擇記下發生的事（facts），ACH 依狀態與這些事判斷是否達成；成就紀錄由畫面那端保存。
  */
 (function (root) {
@@ -64,7 +74,7 @@
     genW: 7, specW: 10,           // 通用事件／境界事件的抽取權重
     cards: 25,                    // 每個境界新增的壽元可撐幾張卡
     demonCards: 20,               // 魔修
-    eff: 0.62,                    // 事件的修為、道心、壽命增減倍率（依模擬校準）
+    eff: 0.70,                    // 事件的修為、道心、壽命增減倍率（v2.0.0 依模擬校準：均勢天缺下，各宗門一般玩家從頭玩飛昇都在六成以上）
     effQi: 0.82,                  // 煉氣期另外用的倍率：開局沒有前一境留下的壽元，要快一點
     demonAmp: 1.17,               // 魔修：事件裡屬性增加（與花費）的放大倍率
     demonLoss: 1.15,             // 魔修：事件裡屬性減少的放大倍率
@@ -104,6 +114,7 @@
     // 殺罰、淡泊算「高」「極高」的門檻 [高, 極高]：各陣營分開算（魔修殺孽本來就重），依模擬校準到「高」約三成、「極高」約一成
     trait: { z: { sha: [9, 12], dan: [7, 10] }, m: { sha: [21, 24], dan: [6, 9] }, s: { sha: [9, 12], dan: [10, 13] } },
     inherit: { p: 0.6 },          // 第二世起，第一次進入元嬰時遇到上古傳承的機率（還要收集過同陣營的道號）
+    world: { zm: 2, xinmo: 2 },   // 魔盛／失控時正魔對立事件的權重倍率；正盛時心魔事件的權重倍率
   };
   const cap = r => 100 * 2 ** r;
   const grant = r => (r === 0 ? 100 : 100 * 2 ** (r - 1));
@@ -135,12 +146,16 @@
   const hiOf = st => (st.cur && st.cur.t === 'ev' && st.cur.hi) || 0;
   // 名號：{稱} 平常的稱呼（有道號用道號，沒有用名字；沒取名就是無名修士／無名魔頭）、{全} 榜單與公開場合（道號加名字）；
   // {傳} 這張卡提到的前人道號（收集過的道號）；{人:key} 結過緣的人的名字；{徒} 徒弟的名字
+  // v2.0.0：{宗} 宗門名、{掌} 掌門的稱呼、{律} 宗門裡管刑罰的地方、{職:n} 第 n 級職位（依你所在的宗門）；{榜} 發誅魔榜的地方
   const fmt = (s, st) => (s && s.indexOf('{') >= 0
     ? s.replace(/\{(丹|品|年|階|脈|妖)\}/g, (_, k) => {
       const t = clamp(st.realm + (k === '脈' || k === '妖' ? 0 : hiOf(st)), 0, 8);
       return (k === '丹' ? danOf(st) : TIER[k])[t];
     }).replace(/\{(稱|全|傳|徒)\}/g, (_, k) => (k === '稱' ? callName(st) : k === '全' ? fullName(st) : k === '傳' ? legendName(st) : (st.disciple && st.disciple.n) || '徒兒'))
       .replace(/\{人:(\w+)\}/g, (_, k) => bondName(st, k))
+      .replace(/\{(宗|掌|律)\}/g, (_, k) => { const S = sectDef(st); return k === '宗' ? S.name : k === '掌' ? S.head : S.law; })
+      .replace(/\{職:(\d)\}/g, (_, n) => rankName(st, +n))
+      .replace(/\{榜\}/g, () => (sectOn(st, 'tianji') ? '天機門' : '問道宗'))
     : s);
 
   // ── 物品定義 ── dur 耐久（菩提珠＝還能撐幾個境界；0＝沒有耐久）；reveal 看得出確定效果的升降；fragile 道心破碎時一起碎
@@ -149,17 +164,17 @@
     mirror: {
       name: '天機鏡', g: '鏡', dur: 3, reveal: true, fragile: true, onBad: 1, fateBreak: true,
       tip: '拖動卡片時，圓點會變成箭頭，看得出屬性是升是降。碰運氣的事它照不透：賭輸了鏡子會裂一道，逆天之舉賭輸更會當場碎裂。',
-      desc: '持有時，確定會發生的效果顯示升降箭頭；碰運氣的選項照不透，標成吉凶未定。碰運氣賭輸會裂一道；「直面心魔」「強行推演天機」這類逆天之舉賭輸，鏡子當場碎裂。遇上鬥法、天雷也會受損，裂滿三道就碎；道心破碎時一起碎掉。一世最多得到兩次，入魔也帶得走。',
+      desc: '持有時，確定會發生的效果顯示升降箭頭；碰運氣的選項照不透，標成吉凶未定。耐久三道：碰運氣賭輸裂一道，「直面心魔」「強行推演天機」這類逆天之舉賭輸當場碎裂，鬥法餘波、每一重天劫也各裂一道，裂滿三道就碎；道心破碎、跌落境界時一起碎掉。受損之後可能遇到煉器師，花靈石修好如新。可能被蒙面人或上門強索的人搶走，也能賣給黑市掮客；奪舍時留在舊的肉身裡。古董攤、雲遊老道、古修遺骸都可能有，拿到的是真是假選了才知道；一世最多得到兩次。入魔也帶得走；轉世帶不走，也不能當成留給後人的信物。',
     },
     bodhi: {
       name: '菩提珠', g: '珠', dur: 3, life: true,
-      tip: '持有時，事件讓道心下降的幅度都減輕一級；衝關失敗時，它會替你擋下並讓你破境。點它可以捏碎，直接晉升下一個境界。',
-      desc: '一串溫潤的菩提珠。持有時，所有事件讓道心下降的幅度都減輕一級。衝關失敗時，它會替你擋下反噬、讓你順勢破境，然後化為齏粉；也可以在這裡捏碎它，直接晉升下一個境界。最多陪你走過三個境界（跌境後重返也算一個），無法修補。一世只能得到一次，轉世時會跟著你；墮入魔道就會碎裂。',
+      tip: '持有時，事件讓道心下降的幅度都減輕一級；衝關失敗時，它會替你擋下並讓你破境。點它可以捏碎，直接晉升下一個境界。用它破境時，你會聽見梵音。',
+      desc: '一串溫潤的菩提珠。持有時，所有事件讓道心下降的幅度都減輕一級。衝關失敗時，它會替你擋下反噬、讓你順勢破境，然後化為齏粉；也可以在這裡捏碎它，直接晉升下一個境界。用它晉升一個境界時，你會聽見梵音：從下一世起，佛門會出現在入門的岔路口。最多陪你走過三個境界（跌境後重返也算一個），無法修補。善緣得到第三次回報起，謝禮裡才可能夾著它；一世只能得到一次，魔修拿不到。身懷寶物的消息走漏時，可能被人強索奪走；奪舍時留在舊的肉身裡。轉世時會跟著你；入魔（血祭、加入合歡宗、凝成血舍利）就會碎裂。',
     },
     taie: {
       name: '太阿劍', g: '劍', dur: 0,
       tip: '持有時，你會更常捲入打鬥；打鬥的勝算多兩成五，贏了的收穫多五成。',
-      desc: '上古名劍太阿。持有時，你會更常捲入打鬥；打鬥的勝算多兩成五（對上同境界中期的對手，修為七成五以上必勝），打鬥贏了的收穫多五成。一世只能得到一次，被人奪走就再也拿不回來。轉世帶不走，但它會成為前世暗線裡的那柄劍，來世在鑄劍坊認出它，就能重新取回。入魔也帶得走。',
+      desc: '上古名劍太阿。持有時，你會更常捲入打鬥；打鬥的勝算多兩成五（對上同境界中期的對手，修為七成五以上必勝），打鬥贏了的收穫多五成。築基之後第一次打鬥賭局獲勝就會得到（第一次就輸了，這條路就斷了）；或在金丹、元嬰期對垂死的老修士說「信」，只有一半機率真的拿到。一世只能得到一次，被人強索奪走就再也拿不回來；奪舍時留在舊的肉身裡。入魔也帶得走。轉世帶不走，但飛昇時帶著它，它就是前世暗線裡的那柄劍：來世在鑄劍坊認出它，就能重新取回。',
     },
   };
   const heldIds = st => Object.keys(st.items || {}).filter(id => ITEMS[id]);
@@ -183,6 +198,7 @@
   const BLOOD_TX = {
     sect: '瓶頸鬆動之際，耳邊響起一個陰冷的聲音：「何必苦苦衝關？同門的精血，足以助你一步登天……」',
     rogue: '瓶頸鬆動之際，耳邊響起一個陰冷的聲音：「何必苦苦衝關？山下那一村生靈的精血，足以助你一步登天……」',
+    fo: '舍利將成未成，隱隱泛著血光。耳邊有個聲音說：「何必苦苦壓著魔念？讓它凝進舍利裡，你會比誰都強。」',
   };
   const BT = {
     L: { t: '佈陣護法再衝關', cost: CFG.btCost },
@@ -191,10 +207,12 @@
   const BT_DUO = { L: { t: '凝神破境', dAfter: 10 }, R: { t: '一鼓作氣破境', xAfter: 10 } };
   const sectish = st => !!(st.role && st.role.k === 'sect');
   // 心有魔念：每次突破的「佈陣護法」都換成血祭（入魔之後就不再出現）
-  const canBlood = st => !isDemon(st) && !st.duo && (st.mo || 0) >= CFG.moGate;
+  //   佛門弟子只在結丹（築基→金丹）時分正魔：魔念夠重就能凝成血舍利，成為魔佛；結丹之後不再改變
+  const foSect = st => !!(st.role && st.role.k === 'sect' && st.role.s === 'fo');
+  const canBlood = st => !isDemon(st) && !st.duo && (st.mo || 0) >= CFG.moGate && (!foSect(st) || st.realm === 1);
   function btOf(st) {
     if (st.duo) return BT_DUO;
-    if (canBlood(st)) return { L: { t: sectish(st) ? '血祭同門，強行破境' : '血祭一村生靈，強行破境', blood: true }, R: BT.R };
+    if (canBlood(st)) return { L: foSect(st) ? { t: '凝成血舍利', blood: true, fo: true } : { t: sectish(st) ? '血祭同門，強行破境' : '血祭一村生靈，強行破境', blood: true }, R: BT.R };
     return BT;
   }
 
@@ -268,16 +286,39 @@
   const PLACE = { cave: '閉關多年的洞府', home: '凡間故鄉的老屋', peak: '看過雲海的那座山巔', temple: '借住過的古寺', vein: '後山那條靈脈旁',
     library: '藏經閣頂樓', sect: '宗門後山', market: '散修野市', wild: '荒山深處', realm: '五族秘境', rift: '虛空裂縫旁', mirrors: '鏡室裡',
     chess: '古松下的殘局旁', fisher: '江畔的釣台', stele: '那塊道碑前', stage: '論劍台下', battle: '正魔大戰的古戰場', inn: '避過雨的破廟',
-    graves: '亂葬崗', bsea: '血海之濱', ruins: '上古魔宗遺址', bmarket: '魔域黑市後巷', waste: '魔域深處', altar: '血月祭壇下', pool: '魔教總壇血池旁', hhall: '合歡宗桃花塢' };
+    graves: '亂葬崗', bsea: '血海之濱', ruins: '上古魔宗遺址', bmarket: '魔域黑市後巷', waste: '魔域深處', altar: '血月祭壇下', pool: '魔教總壇血池旁', hhall: '合歡宗桃花塢',
+    fosi: '修行過的寺院', jianzhong: '劍閣的劍塚', xingtai: '天機門的觀星台' };
   const PLACE_OF = { g_home: 'home', g_home2: 'home', g_cloud: 'peak', n_x3: 'temple', g_vein: 'vein', g_vein_k: 'vein', s_lib: 'library', g_rain: 'inn',
     r_market: 'market', r_vein: 'wild', r_free: 'wild', h_realm: 'realm', h_rift: 'rift', h_mirror: 'mirrors', b_chess: 'chess', k_fisher: 'fisher',
     k_stele: 'stele', s_summit: 'stage', b_tourney: 'stage', o_war: 'battle', h_war: 'battle', d_war: 'battle', d_corpse: 'graves', d_sea: 'bsea',
-    d_ruin: 'ruins', d_market: 'bmarket', d_wild: 'waste', d_altar: 'altar', d_pool: 'pool', hh_s1: 'hhall', hh_s1_k: 'hhall' };
+    d_ruin: 'ruins', d_market: 'bmarket', d_wild: 'waste', d_altar: 'altar', d_pool: 'pool', hh_s1: 'hhall', hh_s1_k: 'hhall',
+    fo_bell: 'fosi', fo_sweep: 'fosi', fo_ku: 'fosi', jg_zhong: 'jianzhong', tj_star: 'xingtai', fo_huang: 'temple' };
   // 信物：身分的令牌優先，其次是這一世收下、還帶在身上的東西；都沒有就是自己寫的修行手札（天機鏡不入輪迴，不當信物）
   const KEEP = { notes: '一卷親手寫的修行手札', talis: '那張雷紋殘符', tuna: '師父傳下的吐納心法', jade: '那塊羊脂靈玉', rod: '江畔漁翁送的釣竿',
     scroll: '那幅天河圖', stele: '那塊上古道碑', sutra: '大黑狗叼來的古經', tea: '女掌門送的茶盞',
-    zhangmen: '掌門令', elder: '長老令牌', jiaozhu: '教主令', shengzi: '合歡宗的聖子令牌', zongzhu: '合歡宗主令' };
+    zhangmen: '掌門令', elder: '長老令牌', jiaozhu: '教主令', shengzi: '合歡宗的聖子令牌', zongzhu: '合歡宗主令',
+    gezhu: '閣主令', menzhu: '門主令', dianzhu: '殿主令' };
   const VERB = { sect: '供', rogue: '埋', demon: '沉', cult: '留', hehuan: '藏' };
+
+  // ── 宗門（v2.0.0）── 問道宗是每一世推演的起點；其餘宗門要解鎖之後才會出現在問道卡（by：帶著這個道號飛昇就解鎖）
+  //   head 掌門的稱呼、law 管刑罰的地方、ranks 職位（佛門沒有職位）、shifu 師父、pick 問道卡上的說明、tok 掌門信物
+  const SECTS = {
+    wd: { name: '問道宗', head: '掌門', law: '執法堂', ranks: ['外門弟子', '內門弟子', '真傳弟子', '執事', '長老', '掌門'], shifu: SHIFU, pick: '循序漸進，從外門弟子做起', tok: 'zhangmen' },
+    jian: { name: '劍閣', head: '閣主', law: '戒律院', ranks: ['外閣劍徒', '內閣劍侍', '真傳劍子', '執劍使', '劍閣長老', '閣主'], shifu: '凌霄劍主', pick: '以劍入道，劍修的去處', tok: 'gezhu', by: 'taiezun' },
+    tianji: { name: '天機門', head: '門主', law: '戒律司', ranks: ['外門卦童', '觀星弟子', '真傳弟子', '司命執事', '天機長老', '門主'], shifu: '青冥子', pick: '觀星卜卦，推演天機', tok: 'menzhu', by: 'tianyan' },
+    zhifa: { name: '執法殿', head: '殿主', law: '刑司', ranks: ['巡察弟子', '執法弟子', '緝魔使', '判官', '執法長老', '殿主'], shifu: '嚴律真人', pick: '執正道之法，緝拿魔修', tok: 'dianzhu', by: 'wuzun' },
+    fo: { name: '佛門', head: '方丈', law: '戒律院', ranks: null, shifu: '慧覺大師', pick: '青燈古佛，沒有職位，金丹時分正魔' },
+  };
+  const SECT_IDS = Object.keys(SECTS);
+  // 佛門的境界：煉氣、築基、渡劫照舊，金丹到大乘改稱
+  const FO_REALM = [null, null, '舍利', '法相', '顯聖', '涅槃', '彼岸', '寂滅', null];
+  const sectId = st => (st.role && SECTS[st.role.s] ? st.role.s : 'wd');
+  const sectDef = st => SECTS[sectId(st)];
+  // 佛門的人：還在佛門（正佛、佛門弟子），或是魔佛
+  const isFo = st => !!st.role && ((st.role.k === 'sect' && st.role.s === 'fo') || (st.role.k === 'demon' && st.role.path === 'fo'));
+  const rankName = (st, n) => { const R = sectDef(st).ranks; return R ? R[clamp(n, 0, R.length - 1)] : '佛門弟子'; };
+  // 這一世開局時已解鎖的宗門（問道宗一定在）
+  const sectOn = (st, s) => s === 'wd' || !!(st.wd && st.wd.sects && st.wd.sects.includes(s));
   const legCtx = st => { const R = st.role || {}; return isDemon(st) ? (R.path === 'hehuan' ? 'hehuan' : R.path === 'cult' ? 'cult' : 'demon') : R.k === 'sect' ? 'sect' : 'rogue'; };
   // 結過緣、此刻還在的人，依優先順序排好
   function bondList(st) {
@@ -315,8 +356,8 @@
   const placeSpec = st => (st.places || []).filter(k => PLACE[k]).concat(st.role && st.role.k === 'sect' && !(st.places || []).includes('sect') ? ['sect'] : []);
   function tokenOf(st) {
     const R = st.role || {};
-    if (R.k === 'sect' && R.rank >= 5) return 'zhangmen';
-    if (R.k === 'sect' && R.rank === 4) return 'elder';
+    if (R.k === 'sect' && R.rank >= 5 && sectDef(st).tok) return sectDef(st).tok;
+    if (R.k === 'sect' && R.rank === 4 && sectDef(st).ranks) return 'elder';
     if (isDemon(st) && R.path === 'cult') return 'jiaozhu';
     if (isDemon(st) && R.path === 'hehuan') return R.rank ? 'zongzhu' : 'shengzi';
     const k = (st.keeps || []).filter(x => KEEP[x]);
@@ -393,6 +434,15 @@
     st.known = Array.isArray(st.known) ? st.known.filter(id => TBY[id]) : [];
     if (st.title && !TBY[st.title.id]) st.title = null;
     st.vseen = st.vseen || {};
+    // v2.0.0：這一世開局時的世界（天缺、已解鎖的宗門、殘卷、大結局）；舊存檔進行中的這一世沒有，就當作還沒有世界
+    if (st.wd === undefined) {
+      st.wd = null;
+      // 舊存檔：正道大能的變體前面多了問道宗太上長老，進行中的那張卡與出現次數往後挪一格，卡上的人不變
+      if (st.cur && st.cur.id === 'd_judge' && st.cur.vi != null) st.cur.vi += 1;
+      if (Array.isArray(st.vseen.d_judge)) st.vseen.d_judge = [0].concat(st.vseen.d_judge);
+    }
+    // 魔修身上不會有菩提珠：v1.0.3 以血祭入魔時菩提珠不會碎，讀到這種存檔就讓它碎掉
+    if (st.items.bodhi && isDemon(st)) shatterBodhi(st, '魔氣早已侵入菩提珠，它承受不住，碎成了齏粉。');
     return st;
   }
 
@@ -466,13 +516,17 @@
     if (R.k === 'demon') {
       if (R.path === 'hehuan') return R.rank ? '合歡宗主' : '合歡宗聖子';
       if (st.duo) return '奪舍散魔';
+      if (R.path === 'fo') return '魔佛';
       return R.path === 'cult' ? '魔教教主' : R.path === 'lone' ? '散魔' : '正道通緝';
     }
     if (st.duo) return '奪舍散修';
-    return R.k === 'sect' ? RANKS[R.rank] : R.hunted ? '叛宗散修' : R.expelled ? '被逐散修' : '散修';
+    if (R.k === 'sect' && R.s === 'fo') return st.realm >= 2 ? '正佛' : '佛門弟子';
+    return R.k === 'sect' ? rankName(st, R.rank) : R.hunted ? '叛宗散修' : R.expelled ? '被逐散修' : '散修';
   };
-  const realmName = st => (isDemon(st) ? DEMON_TITLE[st.realm] : REALMS[st.realm] + '期');
-  const titleOf = st => (isDemon(st) ? DEMON_TITLE[st.realm] : REALMS[st.realm]);
+  // 境界的名稱：r 境界、dem 是否魔修、fo 是否佛門（金丹到大乘改稱舍利……寂滅）
+  const rName = (r, dem, fo) => (fo && FO_REALM[r] ? FO_REALM[r] : dem ? DEMON_TITLE[r] : REALMS[r] + '期');
+  const realmName = st => rName(st.realm, isDemon(st), isFo(st));
+  const titleOf = st => (isFo(st) && FO_REALM[st.realm] ? FO_REALM[st.realm] : isDemon(st) ? DEMON_TITLE[st.realm] : REALMS[st.realm]);
   const carryOf = st => {
     const R = st.role || {};
     if (R.k === 'sect') return CFG.carry.sect[R.rank] || 0;
@@ -486,13 +540,14 @@
     const c = CFG.prestige.cap[rank] != null ? CFG.prestige.cap[rank] : 1;
     return Math.min(c, 0.5 + (c - 0.5) * Math.min(1, (st.prestige || 0) / CFG.prestige.full));
   };
-  function useRole(st, o) {
+  function useRole(st, o, rng) {
     const R = st.role;
-    if (o.promote != null && R.k === 'sect' && o.promote > R.rank) {
-      R.rank = o.promote; F(st, 'rank:' + R.rank); st.roleFx = { t: RANKS[R.rank], bad: false };
+    const ranked = R.k === 'sect' && !!sectDef(st).ranks;   // 佛門沒有職位
+    if (o.promote != null && ranked && o.promote > R.rank) {
+      R.rank = o.promote; F(st, 'rank:' + R.rank); st.roleFx = { t: rankName(st, R.rank), bad: false };
     }
-    if (o.demote && R.k === 'sect' && R.rank > 0) {
-      R.rank -= 1; F(st, 'demote'); st.roleFx = { t: '降為' + RANKS[R.rank], bad: true };
+    if (o.demote && ranked && R.rank > 0) {
+      R.rank -= 1; F(st, 'demote'); st.roleFx = { t: '降為' + rankName(st, R.rank), bad: true };
     }
     if (o.leave && R.k === 'sect') {
       const kind = o.leave;
@@ -501,12 +556,19 @@
       st.prestige = kind === 'quit' ? Math.round((st.prestige || 0) * 0.8) : 0;   // 正式離宗保留八成威望，叛逃、被逐清零
       F(st, kind);
       st.roleFx = { t: kind === 'defect' ? '叛出師門' : kind === 'expel' ? '逐出宗門' : '散修', bad: kind !== 'quit' };
+      // 正式離宗（請辭、還俗）：一世有一次回宗門的機會，幾張卡之後師父捎來口信；叛逃、被逐的沒有
+      if (kind === 'quit' && !st.flags.backOffer && !st.duo && has('r_back')) { st.flags.backOffer = 1; st.sched.push({ id: 'r_back', at: st.cards + 4 + Math.floor((rng || Math.random)() * 8) }); }
+    }
+    if (o.back && R.k === 'rogue' && !R.hunted && !R.expelled && !st.duo) {   // 回到原本的宗門、原本的位子
+      st.role = { k: 'sect', rank: R.rank || 0, traitor: false, hunted: false, s: sectId(st) };
+      F(st, 'return');
+      st.roleFx = { t: `${sectDef(st).name}・${roleName(st)}`, bad: false };
     }
     if (o.pardon && R.hunted && R.k === 'rogue') { R.hunted = false; F(st, 'pardon'); st.notes.push('宗門不再追殺你了'); }
     if (o.rejoin && R.k === 'rogue') {
       if (R.hunted) F(st, 'pardon');
-      st.role = { k: 'sect', rank: 0, traitor: false, hunted: false }; F(st, 'rejoin');
-      st.roleFx = { t: '外門弟子', bad: true };
+      st.role = { k: 'sect', rank: 0, traitor: false, hunted: false, s: sectId(st) }; F(st, 'rejoin');   // 回到原本的宗門
+      st.roleFx = { t: roleName(st), bad: true };
     }
     if (o.path && R.k === 'demon') {
       R.path = o.path; R.hunted = o.path !== 'cult'; F(st, 'path:' + o.path);
@@ -543,6 +605,10 @@
     { id: 'taiezun', camp: 'z', r: 3, name: '太阿劍尊', from: 'wenjian', cond: '問劍子在煉虛之後帶著太阿劍，勝過劍靈。' },
     { id: 'wuzun', camp: 'z', r: 3, name: '無名天尊', from: 'wuming', cond: '無名劍客在天下大會或正魔大戰勝出之後，依舊不留名號。' },
     { id: 'hundun', camp: 'z', r: 3, name: '混沌帝君', from: 'lunhuiz', orth: true, cond: '輪迴道君請進了那位等了六千年的前世故友，喚醒前世的記憶。' },
+    // v2.0.0 佛門（fo）：佛門的人只擬佛門道號，其他人擬不到佛門道號
+    { id: 'liaochen', camp: 'z', r: 1, name: '了塵禪師', base: true, fo: true, cond: '化神時是正佛。' },
+    { id: 'jingang', camp: 'z', r: 2, name: '金剛尊者', evo: 'dari', fo: true, cond: '化神時是正佛，而且渡化過妖王或捨身救過人。', test: st => !!(st.flags.foDu || st.flags.foShe) },
+    { id: 'dari', camp: 'z', r: 3, name: '大日如來', from: 'jingang', fo: true, cond: '金剛尊者在煉虛之後普照眾生。' },
     { id: 'modao', camp: 'm', r: 1, name: '魔道子', base: true, evo: 'tianmo', cond: '化神時已入魔道。' },
     { id: 'xueshou', camp: 'm', r: 1, name: '血手人屠', cond: '元嬰之前殺孽極重。', test: st => trait(st, 'sha', 1) },
     { id: 'youming', camp: 'm', r: 1, name: '幽冥子', cond: '元嬰之前淡泊名利。', test: st => trait(st, 'dan') },
@@ -557,6 +623,9 @@
     { id: 'wanzun', camp: 'm', r: 3, name: '萬魔天尊', from: 'wanmo', cond: '萬魔教主兩度擊退正道聯軍，受萬魔朝拜。' },
     { id: 'wuxiang', camp: 'm', r: 3, name: '無相天魔', from: 'wumian', cond: '無面魔在煉虛之後，從誅魔榜上抹去自己的名字。' },
     { id: 'wanxiang', camp: 'm', r: 3, name: '萬象天魔', from: 'lunhuim', cond: '輪迴魔君在神魔殘魂相爭時坐收漁利，把神魔都吞了。' },
+    { id: 'xueyi', camp: 'm', r: 1, name: '血衣僧', base: true, fo: true, cond: '化神時是魔佛。' },
+    { id: 'xiuluo', camp: 'm', r: 2, name: '修羅尊者', evo: 'mieshi', fo: true, cond: '化神時是魔佛，而且以殺止殺過。', test: st => !!st.flags.foKill },
+    { id: 'mieshi', camp: 'm', r: 3, name: '滅世古佛', from: 'xiuluo', fo: true, cond: '修羅尊者在煉虛之後吞盡萬千怨魂，以殺證佛。' },
     { id: 'xianyun', camp: 's', r: 1, name: '閒雲散人', base: true, cond: '化神時是散修。' },
     { id: 'duxing', camp: 's', r: 1, name: '獨行客', evo: 'mengzhu', cond: '元嬰之前殺伐果斷。', test: st => trait(st, 'sha') },
     { id: 'yehe', camp: 's', r: 1, name: '野鶴道人', evo: 'xiaoyao', cond: '元嬰之前淡泊名利。', test: st => trait(st, 'dan') },
@@ -577,7 +646,7 @@
   function fullName(st) { const t = titleName(st); return t && named(st) ? t + st.name : callName(st); }
   function legendName(st) { const id = st.cur && st.cur.lg; return (id && TBY[id] && TBY[id].name) || '前輩'; }
   const baseOf = id => (TBY[id] && TBY[id].from) || id;
-  const eligible = (st, camp) => TITLES.filter(t => t.camp === camp && t.r < 3 && !t.leap && (t.base || (t.test && t.test(st))));
+  const eligible = (st, camp) => TITLES.filter(t => t.camp === camp && t.r < 3 && !t.leap && !!t.fo === isFo(st) && (t.base || (t.test && t.test(st))));
   // 擬的兩個道號：一邊是條件符合中最難得的（紫色優先；沒取名時一定是無名的那個），另一邊隨機放另一個符合的；
   // 只符合保底時，另一邊是「暫不取道號」（煉虛時再問一次；那一次就是「此生不取道號」）
   function titlePair(st, rng, last) {
@@ -617,10 +686,71 @@
       evo: st.title.inh && E ? { name: E.name, cond: E.cond } : null, top: st.title.inh && !E };
   }
   // 上古傳承：收集過、和現在同一個陣營的道號；有名字的人不會承到「無名」的道號
-  const inheritCands = st => (st.known || []).filter(id => { const T = TBY[id], B = TBY[baseOf(id)]; return !!T && !!B && !B.leap && T.camp === campOf(st) && !(B.nameless && named(st)); });
+  const inheritCands = st => (st.known || []).filter(id => { const T = TBY[id], B = TBY[baseOf(id)]; return !!T && !!B && !B.leap && T.camp === campOf(st) && !(B.nameless && named(st)) && !!B.fo === isFo(st); });
+
+  // ── 世界（v2.0.0）──
+  // 殘卷：正魔金色道號各一卷（點亮那個金色道號就得到）
+  const SCROLLS = [
+    { id: 'tianyan', name: '窺天', tx: '天機鏡裡沒有未來，只有無數個相同的清晨：無數個你，站在同一座山門前。你算了三天三夜才敢相信，問道宗早在萬年前就覆滅了。眼前的一切，是有人在推演；你的每一個道號，都是一次推演的答案。' },
+    { id: 'taiezun', name: '劍靈', tx: '劍靈記得上古那一戰：域外天魔從天外壓下來，這方世界的修士一個接一個迎上去。最後一劍斬退了天魔，也在天上斬開一道再也合不起來的口子。' },
+    { id: 'wuzun', name: '無名', tx: '那一戰之後，活下來的人太少。功法、陣圖、宗門的名號，一樣一樣失傳。斬退天魔的那些人，一個名字也沒留下，就像你。' },
+    { id: 'hundun', name: '故人', tx: '等了你六千年的故人，在你想起一切的那一刻散成了光。前世遇到的人，都只是曾經存在過的投影。真正一直在等你的，只有每一世都把你領進山門的玄微真人。' },
+    { id: 'dari', name: '大日', tx: '大日升起時，你看清了天缺的邊緣，像一道一直沒有癒合的傷。佛說，傷要用自己去補。補天缺要的不是神通，是有人願意交出一身道果。' },
+    { id: 'tianmo', name: '魁首', tx: '正道魁首倒下前說：「你每吸一口魔氣，天上的口子就大一分。」你這才知道，魔念從來不是你的，是從天缺外面漏進來的。' },
+    { id: 'wanzun', name: '萬魔', tx: '萬魔朝拜那天，你看見魔氣從天上某處垂下來，像一條河。歷代教主都知道：天缺開得越大，魔道越盛。' },
+    { id: 'wuxiang', name: '無相', tx: '抹去名字之後，你在合歡宗禁地看見一張沒有臉的畫像。合歡宗是這方世界唯一沒斷傳承的宗門，因為它的傳承不屬於這方世界，是域外天魔留下的。' },
+    { id: 'wanxiang', name: '萬象', tx: '你吞下的殘魂裡，有上古修士的記憶，也有域外天魔的。天魔在等天缺徹底撕開；而另一雙眼睛，從你第一世起就一直看著你，那是這方世界的本源。' },
+    { id: 'mieshi', name: '滅世', tx: '寂滅之中，你看見了天缺之外：那裡沒有仙界，只有一個又一個被撕開的世界，全成了域外的一部分。天缺一旦徹底撕開，這方世界也會是其中之一。' },
+  ];
+  // 第二世起，開場第一張改成玄微真人依天缺說的話
+  const OPEN = {
+    none: '「又來了一個。」玄微真人看了你很久：「上一個沒能走到最後。你呢？」',
+    jun: '「入門吧。」他抬頭看天，像在看一道舊傷：「天上那道口子，不大不小。」',
+    zs: '「天上那道口子，比上一次小了些。」他頓了頓：「越是這種時候，心魔越不安分。守好你的心。」',
+    ms: '「天上那道口子又裂大了。」遠處隱隱傳來廝殺聲：「這一世，正魔之爭會來得早一些。」',
+    sk: '「天缺……快壓不住了。」他第一次露出疲態：「域外的東西一天比一天多。這一次，你一定要走到最後。」',
+  };
+  const TIER_NAME = { none: '尚無道號', jun: '均勢', zs: '正盛', ms: '魔盛', sk: '失控' };
+  // 開局時的世界：known 收集過的道號、W 畫面那端保存的世界（sects 已解鎖的宗門、end 大結局）、life 第幾世
+  //   tier 天缺（第一世與大結局之後沒有）；sects 已解鎖的宗門；over 大結局之後；ten 十卷齊、該出現終局選擇
+  function mkWorld(known, W, life) {
+    W = W || {};
+    const ks = (known || []).filter(id => TBY[id]);
+    const zs = ks.filter(id => TBY[id].camp === 'z'), ms = ks.filter(id => TBY[id].camp === 'm');
+    const zg = zs.filter(id => TBY[id].r === 3).length, mg = ms.filter(id => TBY[id].r === 3).length;
+    const over = !!W.end, on = life >= 2 && !over;
+    const tier = !on ? null : !(zs.length + ms.length) ? 'none' : mg > zg ? 'sk' : zs.length > ms.length ? 'zs' : ms.length > zs.length ? 'ms' : 'jun';
+    return { tier, sects: SECT_IDS.filter(s => s !== 'wd' && W.sects && W.sects[s]), over, ten: on && SCROLLS.every(S => ks.includes(S.id)) };
+  }
+  // 新的一世剛開始（還沒有任何一張卡）：十卷齊就先選終局，有宗門解鎖就問道
+  function worldStart(st) {
+    if (!st.wd || st.cards || st.cur || st.wdStarted) return;
+    st.wdStarted = true;
+    if (st.wd.ten && !st.wd.over) st.q.push({ t: 'sp', k: 'fin' });
+    if (st.wd.sects.length) st.q.push({ t: 'sp', k: 'wen' });
+  }
+  // 部署 v2.0.0 之前的進度：點亮過天衍道君、無名天尊、太阿劍尊，對應的宗門直接解鎖；拿過菩提珠（得到、捏碎、擋下任一成就），佛門也直接解鎖
+  function retroSects(titleIds, achIds) {
+    const t = new Set(titleIds || []), a = new Set(achIds || []);
+    const out = SECT_IDS.filter(s => SECTS[s].by && t.has(SECTS[s].by));
+    if (a.has('bodhi') || a.has('bodhiuse') || a.has('bodhiguard')) out.push('fo');
+    return out;
+  }
+  const moTier = st => !!(st.wd && (st.wd.tier === 'ms' || st.wd.tier === 'sk'));
+  const zsTier = st => !!(st.wd && st.wd.tier === 'zs');
+  const ZM_IDS = ['o_purge', 'o_war', 'o_duel', 'd_war', 'd_judge', 'd_bang'];   // 正魔對立事件
+  const XINMO_IDS = ['g_demon'];                                                  // 心魔事件（另有標 wq: 'zs' 的兩張只在正盛出現）
+  function joinSect(st, s) {
+    const S = SECTS[s] || SECTS.wd;
+    st.role = { k: 'sect', rank: 0, traitor: false, hunted: false, s };
+    st.bonds.shifu = { t: '師父', n: S.shifu, w: 1 };
+    F(st, 'sect:' + s);
+    st.roleFx = { t: `${S.name}・${roleName(st)}`, bad: false };
+  }
 
   // ── 特殊卡：本命飛劍、道號、交代後事不耗壽命也不算一件事；上古傳承和一般事件一樣過一段歲月 ──
-  const SPC = { sword: 1, title: 1, will: 1, inherit: 1 };
+  // v2.0.0：問道（wen）、終局選擇（fin）也不耗壽命
+  const SPC = { sword: 1, title: 1, will: 1, inherit: 1, wen: 1, fin: 1 };
   const INH_L = { t: '拜三拜，只取遺物', x: 24, s: 25 };
   function spOk(st, s) {
     if (s.sp === 'title') return !st.title && st.tAsk < 2 && st.realm >= (s.fin ? 5 : 4);
@@ -639,11 +769,16 @@
       if (rng() < 0.5) c.o.reverse();
     } else if (c.k === 'will') { const bs = bondList(st); c.o = [bs[0].key, bs[1].key]; c.tok = tokenOf(st); }
     else if (c.k === 'inherit') { const cs = inheritCands(st); c.tid = cs.length ? pick(cs, rng) : null; }
+    else if (c.k === 'wen') {   // 問道：從問道宗與已解鎖的宗門隨機挑兩個
+      const pool = ['wd'].concat(c.all ? SECT_IDS.filter(s => s !== 'wd') : (st.wd ? st.wd.sects : [])), a = pick(pool, rng);
+      c.o = pool.length > 1 ? [a, pick(pool.filter(x => x !== a), rng)] : ['wd', 'wd'];
+    } else if (c.k === 'fin') c.o = ['now', 'wait'];
   }
-  // 事件的變體（例如正道大能有劍宗、佛門、天機閣、執法殿）：沒出現過的先出現
+  // 事件的變體（例如正道大能有問道宗、劍閣、佛門、天機門、執法殿）：沒出現過的先出現；標了 need 的要那個宗門解鎖了才會出現
   function pickVar(st, e, rng) {
-    const seen = st.vseen[e.id] || [], cnt = e.vars.map((_, i) => seen[i] || 0), m = Math.min(...cnt);
-    return pick(cnt.map((c, i) => (c === m ? i : -1)).filter(i => i >= 0), rng);
+    const seen = st.vseen[e.id] || [], ok = e.vars.map((v, i) => (!v.need || sectOn(st, v.need) ? i : -1)).filter(i => i >= 0);
+    const idx = ok.length ? ok : e.vars.map((_, i) => i), m = Math.min(...idx.map(i => seen[i] || 0));
+    return pick(idx.filter(i => (seen[i] || 0) === m), rng);
   }
   // 變體可以換掉選項的文字、對手強弱與結果的話
   function baseOpt(st, e, side) {
@@ -669,8 +804,26 @@
     if (e.hh === 'meet') return !!(H.done || H.closed || H.joined || !H.lv || st.duo);
     if (e.hh === 'first') return !!(H.done || H.closed || H.lv || st.duo);
     return false; };
+  // 事件的身分條件：who 身分、sect 宗門、rank 職位、path 魔修路線、hunted 被追殺、calm 只給沒被追殺、也不是被逐出的散修
+  function whoOk(st, e) {
+    const Ro = st.role, dem = isDemon(st), sid = sectId(st);
+    if (e.noDemon && dem) return false;
+    if (e.notPath && dem && e.notPath.includes(Ro.path)) return false;
+    if (e.who === 'sect') {
+      if (Ro.k !== 'sect') return false;
+      if (e.sect) return e.sect.includes(sid) && (!e.rank || (Ro.rank >= e.rank[0] && Ro.rank <= e.rank[1]));   // 宗門專屬事件
+      if (sid === 'fo') return !e.rank && !e.noFo;                       // 佛門沒有職位：看職位的共用事件不會遇到
+      return !e.rank || (Ro.rank >= e.rank[0] && Ro.rank <= e.rank[1]);
+    }
+    if (e.who === 'rogue') return Ro.k === 'rogue' && (!e.hunted || Ro.hunted) && (!e.calm || (!Ro.hunted && !Ro.expelled && !st.duo));
+    if (e.who === 'orth') return !dem;
+    if (e.who === 'demon') return dem && (!e.path || e.path.includes(Ro.path)) && (!e.hunted || Ro.hunted) && (e.rank == null || (Ro.rank || 0) === e.rank);
+    return true;
+  }
+  // 排好的後續事件：身分已經不合（例如等著回宗的散修先入了魔）就作廢
+  const stale = (st, id) => { const e = BY[id]; return !!e && !!e.chain && !!e.who && !whoOk(st, e); };
   function draw(st, rng) {
-    st.sched = st.sched.filter(s => (s.sp ? spOk(st, s) : !hhDead(st, s.id)));
+    st.sched = st.sched.filter(s => (s.sp ? spOk(st, s) : !hhDead(st, s.id) && !stale(st, s.id)));
     const D = st.dark;
     if (D && D.ok && D.step < DARK.length && st.realm >= DARK[D.step].realm && st.cards >= D.next) return { t: 'dark', n: D.step };
     const i = st.sched.findIndex(s => s.at <= st.cards && (s.sp || has(s.id)));
@@ -692,20 +845,15 @@
       if (q.title) { const T = TBY[q.title]; if (!T || !st.title || st.title.id !== q.title || !campFits(st, T)) return false; }
       return true;
     };
-    const Ro = st.role, dem = isDemon(st);
-    const okWho = e => {
-      if (e.noDemon && dem) return false;
-      if (e.notPath && dem && e.notPath.includes(Ro.path)) return false;
-      if (e.who === 'sect') return Ro.k === 'sect' && (!e.rank || (Ro.rank >= e.rank[0] && Ro.rank <= e.rank[1]));
-      if (e.who === 'rogue') return Ro.k === 'rogue' && (!e.hunted || Ro.hunted);
-      if (e.who === 'orth') return !dem;
-      if (e.who === 'demon') return dem && (!e.path || e.path.includes(Ro.path)) && (!e.hunted || Ro.hunted) && (e.rank == null || (Ro.rank || 0) === e.rank);
-      return true;
-    };
-    const okMin = e => (e.minR == null || st.realm >= e.minR) && (e.minC == null || st.cards >= e.minC);
+    const mo = moTier(st);
+    const okWho = e => whoOk(st, e);
+    // 正魔之勢：魔盛、失控時正魔對立事件提早一個境界
+    const okMin = e => (e.minR == null || st.realm >= e.minR - (mo && ZM_IDS.includes(e.id) ? 1 : 0)) && (e.minC == null || st.cards >= e.minC);
     const okGot = e => !gainsMirror(e) || (st.got.mirror || 0) < CFG.mirrorMax;
     const okRep = e => !isGainEv(e) || ((st.rseen[st.realm] || {})[e.id] || 0) < CFG.itemRepeat;
-    let cand = EV.filter(e => !e.chain && okCond(e) && okReq(e) && okWho(e) && okMin(e) && okGot(e) && okRep(e) && (!e.r || e.r.includes(st.realm)) && !(e.once && st.used[e.id]));
+    // 世界：need 要那個宗門解鎖了才會出現；wq 只在這種天缺出現
+    const okWorld = e => (!e.need || sectOn(st, e.need)) && (!e.wq || !!(st.wd && st.wd.tier === e.wq));
+    let cand = EV.filter(e => !e.chain && okCond(e) && okReq(e) && okWho(e) && okMin(e) && okGot(e) && okRep(e) && okWorld(e) && (!e.r || e.r.includes(st.realm)) && !(e.once && st.used[e.id]));
     if (st.duo) cand = cand.filter(e => !(isChance(e) && st.duo.seen[e.id]));   // 奪舍：見過的機緣不再出現
     const fresh = cand.filter(e => !st.recent.includes(e.id));
     if (fresh.length) cand = fresh;
@@ -715,6 +863,8 @@
       if (e.item) v *= CFG.itemW[Math.min(3, n)];
       if (e.id === 'b_leak' && !n) v *= CFG.leakNoItem;
       if (st.items.taie && isFight(e)) v *= CFG.taie.w;
+      if (mo && ZM_IDS.includes(e.id)) v *= CFG.world.zm;              // 魔盛、失控：正魔對立更常出現
+      if (zsTier(st) && XINMO_IDS.includes(e.id)) v *= CFG.world.xinmo;  // 正盛：心魔更常作祟
       return v;
     };
     const pos = cand.filter(e => w(e) > 0);
@@ -732,6 +882,7 @@
   const pickW = (list, rng) => { let x = rng(); for (const [v, w] of list) { if ((x -= w) <= 0) return v; } return list[list.length - 1][0]; };
   function advance(st, rng) {
     norm(st);
+    worldStart(st);   // 新的一世：十卷齊先選終局、有宗門解鎖就問道（排在開場的話之後）
     if (st.cur && st.cur.t === 'ev' && !has(st.cur.id)) st.cur = null;   // 舊存檔的事件已被移除
     if (st.cur && st.cur.t === 'blood') st.cur = { t: 'bt' };            // 舊存檔：血祭卡改成突破卡
     if (st.cur && st.cur.t === 'sp' && !SPC[st.cur.k]) st.cur = null;                 // 不認得的特殊卡
@@ -891,30 +1042,36 @@
   function view(st) {
     const c = st.cur;
     switch (c.t) {
-      case 'intro': return { sp: `師父・${SHIFU}`, g: '師', k: 'p', a: 'intro', tx: INTRO[c.n], L: opt('弟子明白'), R: opt('弟子明白') };
-      case 'msg': return { sp: c.sp, g: c.g, k: c.k, a: c.a, tx: c.tx, L: opt('繼續'), R: opt('繼續') };
+      case 'intro': {
+        // 第二世起（大結局之前），第一張改成玄微真人依天缺說的話
+        const sp = st.wd && st.wd.sects && st.wd.sects.length ? SHIFU : `師父・${SHIFU}`;   // 有別的宗門可選時，他不一定是你的師父
+        if (c.n === 0 && st.wd && st.wd.tier) return { sp, g: '玄', k: 'p', a: 'intro', tx: OPEN[st.wd.tier], L: opt('弟子明白'), R: opt('弟子明白') };
+        return { sp, g: '師', k: 'p', a: 'intro', tx: INTRO[c.n], L: opt('弟子明白'), R: opt('弟子明白') };
+      }
+      case 'msg': return { sp: fmt(c.sp, st), g: c.g, k: c.k, a: c.a, tx: c.tx, L: opt('繼續'), R: opt('繼續') };
       case 'ev': {
-        const e = BY[c.id], dem = isDemon(st), hh = dem && st.role.path === 'hehuan';
+        const e = BY[c.id], dem = isDemon(st), hh = dem && st.role.path === 'hehuan', sid = sectId(st);
         let tx = (hh && e.txH) || (dem && e.txD) || e.tx;
+        if (e.txS && e.txS[sid] && !dem) tx = e.txS[sid];                  // 依你所在的宗門換掉的文字（v2.0.0）
         if (e.txF && st.flags[e.txF.flag]) tx = e.txF.tx;
         if (e.txT && st.title && st.title.id === e.txT.title) tx = e.txT.tx;   // 帶著某個道號時看到的文字          // 發生過某件事之後的文字（例：前任教主死了，換新教主）
         if (c.lg && e.txL) tx = e.txL;                              // 提到前人道號的文字
         const V = e.vars && c.vi != null ? e.vars[c.vi] : null;     // 變體
         if (V && V.tx) tx = V.tx;
-        const v = { sp: (V && V.sp) || e.sp, g: (V && V.g) || e.g, k: e.k, a: (V && V.a) || e.id, tx: fmt(tx, st), L: cv(st, optFor(st, e, 'L'), e), R: cv(st, optFor(st, e, 'R'), e) };
+        const v = { sp: fmt((V && V.sp) || e.sp, st), g: (V && V.g) || e.g, k: e.k, a: (V && V.a) || (e.aS && e.aS[sid]) || e.id, tx: fmt(tx, st), L: cv(st, optFor(st, e, 'L'), e), R: cv(st, optFor(st, e, 'R'), e) };
         if (c.hi) v.rare = true;
         return v;
       }
       case 'bt': {
         const B = btOf(st);
         if (st.duo) return { sp: '破境', g: '關', k: 'x', a: 'bt', tx: '奪舍之身道基早已穩固，這一關不會再失敗。', L: cv(st, B.L, null), R: cv(st, B.R, null) };
-        const blood = !!B.L.blood, sect = sectish(st);
-        const v = { sp: blood ? '心魔' : '瓶頸鬆動', g: blood ? '血' : '關', k: blood ? 'b' : 'x', a: blood ? 'bt_blood' : 'bt',
-          tx: blood ? BLOOD_TX[sect ? 'sect' : 'rogue'] : BT_TX[st.realm], L: cv(st, B.L, null), R: cv(st, B.R, null) };
+        const blood = !!B.L.blood, sect = sectish(st), fo = !!B.L.fo;
+        const v = { sp: blood ? (fo ? '血舍利' : '心魔') : '瓶頸鬆動', g: blood ? '血' : '關', k: blood ? 'b' : 'x', a: blood ? (fo ? 'fo_blood' : 'bt_blood') : 'bt',
+          tx: blood ? BLOOD_TX[fo ? 'fo' : sect ? 'sect' : 'rogue'] : BT_TX[st.realm], L: cv(st, B.L, null), R: cv(st, B.R, null) };
         if (blood) {
           v.bloodSide = 'L';
           v.L.dots = ZERO(); v.L.dirs = null;
-          v.L.notes = ['必定破境', sect ? '從此墮入魔道，被逐出宗門' : '從此墮入魔道', '正道人人得而誅之'];
+          v.L.notes = fo ? ['必定破境', '從此成為魔佛，仍是佛門的人', '正道人人得而誅之'] : ['必定破境', sect ? '從此墮入魔道，被逐出宗門' : '從此墮入魔道', '正道人人得而誅之'];
         }
         v.R.dots = ZERO(); v.R.dirs = null;   // 成敗看不出來
         v.R.notes = [];
@@ -946,19 +1103,25 @@
       case 'end': {
         const e = st.end, dem = e.dem != null ? e.dem : isDemon(st), R = REALMS[e.realm], who = fullName(st);
         let tx, head, art;
-        if (e.kind === 'up') {
+        if (e.fin) {   // 大結局
+          tx = e.kind === 'fin' ? `十卷殘卷化作道果，${who}在山門前補上了天缺。這方世界的推演，到此為止。`
+            : e.fin === 'butian' ? `修行 ${e.years} 年、歷經 ${e.cards} 件事，${who}渡過天劫，卻沒有走進天門，而是以一身道果補上了天缺。`
+              : `修行 ${e.years} 年、歷經 ${e.cards} 件事，${who}以魔證道，撕開了天缺。`;
+          head = e.fin === 'butian' ? ['補天', '補'] : ['撕天', '裂']; art = 'end_' + e.fin;
+        } else if (e.kind === 'up') {
           tx = e.duo
             ? `借來的肉身終究扛過了${WAVE[(e.waves || 4) - 1]}重天劫。修行 ${e.years} 年、歷經 ${e.cards} 件事，${who}以奪舍之身${dem ? '化為天魔' : '飛昇成仙'}。`
             : dem ? `${who}以魔證道，硬生生扛過${WAVE[(e.waves || 5) - 1]}重天劫。修行 ${e.years} 年、歷經 ${e.cards} 件事，化為天魔，飛昇而去。`
               : `九重天劫散去，仙光自天而降。修行 ${e.years} 年、歷經 ${e.cards} 件事，${who}終於飛昇成仙。`;
           head = dem ? ['天魔飛昇', '魔'] : ['飛昇', '仙']; art = dem ? 'end_demonup' : 'end_up';
         } else if (e.kind === 'qi') { tx = `道心崩毀，走火入魔。${who}修行 ${e.years} 年，終究沒能踏上仙途。`; head = ['走火入魔', '魔']; art = 'end_qi'; }
-        else if (e.kind === 'ding') { tx = `${who}成了合歡宗仙子的鼎爐。一身修為被一點一點採去，最後連自己是誰都忘了。修行 ${e.years} 年，止步${dem ? DEMON_TITLE[e.realm] : R + '期'}。`; head = ['鼎爐', '爐']; art = 'end_ding'; }
+        else if (e.kind === 'ding') { tx = `${who}成了合歡宗仙子的鼎爐。一身修為被一點一點採去，最後連自己是誰都忘了。修行 ${e.years} 年，止步${rName(e.realm, dem, e.fo)}。`; head = ['鼎爐', '爐']; art = 'end_ding'; }
         else if (e.kind === 'jie') {
           tx = e.duo ? `奪來的肉身沒能扛過天劫，連同${who}的殘魂一起化作飛灰。修行 ${e.years} 年，歷經 ${e.cards} 件事。`
             : `天劫之下肉身盡毀。${who}沒有奪舍，就此兵解，轉入輪迴。修行 ${e.years} 年，歷經 ${e.cards} 件事。`;
           head = ['兵解', '解']; art = 'end_jie';
-        } else { tx = `壽元耗盡。${who}在${dem ? DEMON_TITLE[e.realm] + '之境' : R + '期'}坐化，修行 ${e.years} 年，歷經 ${e.cards} 件事。`; head = ['坐化', '終']; art = 'end_age'; }
+        } else { tx = `壽元耗盡。${who}在${e.fo && FO_REALM[e.realm] ? '「' + FO_REALM[e.realm] + '」之境' : dem ? DEMON_TITLE[e.realm] + '之境' : R + '期'}坐化，修行 ${e.years} 年，歷經 ${e.cards} 件事。`; head = ['坐化', '終']; art = 'end_age'; }
+        if (e.unl) tx += e.unl.map(s => `${SECTS[s].name}的傳承，回到了推演之中。`).join('');   // 這一世解鎖的宗門
         return { sp: head[0], g: head[1], k: 'x', a: art, tx, end: e.kind, L: opt('轉世重修'), R: opt('轉世重修') };
       }
     }
@@ -967,6 +1130,14 @@
   // 特殊卡的畫面
   function spView(st, c) {
     const dem = isDemon(st);
+    if (c.k === 'wen') {
+      const lab = s => Object.assign(opt(`拜入${SECTS[s].name}`), { notes: [SECTS[s].pick, `師父：${SECTS[s].shifu}`] });
+      return { sp: '問道', g: '問', k: 'x', a: 'x_wen', tx: '玄微真人把你帶到山腳的岔路口，兩條山道各通往一座山門：「這一世，你想問什麼道？」', L: lab(c.o[0]), R: lab(c.o[1]) };
+    }
+    if (c.k === 'fin') return { sp: SHIFU, g: '天', k: 'x', a: 'x_fin',
+      tx: '十卷殘卷在你識海裡拼成一整片天。玄微真人第一次說出自己的來歷：他是這方世界的本源，推演了無數次，就為了這一刻。',
+      L: Object.assign(opt('現在就補上天缺'), { notes: ['立刻進入大結局「補天」'] }),
+      R: Object.assign(opt('這一世飛昇時再決定'), { notes: ['沒入魔就飛昇是補天，以魔飛昇是撕天', '沒飛昇，下一世開頭再選一次'] }) };
     if (c.k === 'sword') return { sp: dem ? '本命魔劍' : '本命飛劍', g: '劍', k: 'o', a: 'x_sword',
       tx: `結丹之後，你終於能以心血溫養一柄本命${dem ? '魔' : '飛'}劍。劍成之日，它等著你替它取名。`,
       L: opt(`取名「${c.o[0]}」`), R: opt(`取名「${c.o[1]}」`) };
@@ -1025,8 +1196,8 @@
     apply(st, Object.assign({}, ch, { cost: 0 }), ev);
     if (p) apply(st, p, ev);
     prestigeAdd(st, (ch.pr || 0) + ((p && p.pr) || 0));
-    const m = (p && p.m) || ch.m;
-    if (m) st.q.push({ t: 'msg', sp: who.sp, g: who.g, k: who.k, a: who.a || who.id, tx: fmt(m, st) });
+    const m = (p && p.m) || ch.m, art = who.a || (who.aS && who.aS[sectId(st)]) || who.id;
+    if (m) st.q.push({ t: 'msg', sp: who.sp, g: who.g, k: who.k, a: art, tx: fmt(m, st) });
     let chI = ch;
     if (ch.gain && ch.gainP) {
       const can = canGain(st, ch.gain), won = can && itemRoll(st, side, rng);
@@ -1036,8 +1207,8 @@
     }
     useItems(st, chI, rng);
     if (p) useItems(st, p, rng);
-    useRole(st, ch);
-    if (p) useRole(st, p);
+    useRole(st, ch, rng);
+    if (p) useRole(st, p, rng);
     if (ch.disciple) { st.disciple = { k: ch.disciple, n: pick(DISC_NAMES, rng) }; F(st, 'disciple'); st.notes.push(`${ch.disciple === 'heir' ? '收了傳人' : '收了徒兒'}${st.disciple.n}`); }
     if (ch.tie) st.ties[ch.tie] = 1;
     if (ch.taie && canGain(st, 'taie')) {           // 垂死老修：信（一半機率真的拿到）
@@ -1127,14 +1298,37 @@
 
   function finish(st, kind, rng) {
     st.q = st.q.filter(c => c.t === 'msg');
-    st.end = { kind, realm: st.realm, years: Math.round(st.years), cards: st.cards, duo: !!st.duo, dem: isDemon(st), waves: tribN(st) };
+    st.end = { kind, realm: st.realm, years: Math.round(st.years), cards: st.cards, duo: !!st.duo, dem: isDemon(st), waves: tribN(st), fo: isFo(st) || undefined };
     F(st, 'end:' + kind);
     if (kind === 'up' && st.duo) F(st, 'duo:up');
+    // 宗門的傳承回到推演之中：帶著天衍道君／無名天尊／太阿劍尊飛昇；這一世聽見過梵音（佛門）。下一世起才會出現
+    const unl = [];
+    if (kind === 'up' && st.title) for (const s of SECT_IDS) if (SECTS[s].by === st.title.id && !sectOn(st, s)) unl.push(s);
+    if (st.flags.fanyin && !sectOn(st, 'fo')) unl.push('fo');
+    if (unl.length) { st.end.unl = unl; for (const s of unl) F(st, 'unlock:' + s); }
+    // 大結局：十卷齊、選了「這一世飛昇時再決定」，而且這一世飛昇了（沒入魔是補天，以魔飛昇是撕天）
+    if (kind === 'up' && st.endPend && !(st.wd && st.wd.over)) { st.end.fin = isDemon(st) ? 'sitian' : 'butian'; F(st, 'fin:' + st.end.fin); }
     if (kind === 'up') {
       const L = st.legacy = makeLegacy(st, rng || Math.random);
       st.q.push({ t: 'msg', sp: '人間遺念', g: '念', k: 'x', a: 'legacy', tx: L.story });
     }
+    if (st.end.fin) pushFinale(st, st.end.fin);
     st.q.push({ t: 'end', kind });
+  }
+  // 大結局的兩張卡：補天或撕天，再加尾聲
+  const FINALE = {
+    butian: { sp: '補天', g: '補', a: 'fin_butian', tx: '你把一身道果化作萬道金光，一寸一寸填進天缺。域外的風停了。玄微真人望著完整的天空，身影慢慢淡去：「推演，到此為止。」' },
+    sitian: { sp: '撕天', g: '裂', a: 'fin_sitian', tx: '你以魔證道，一把撕開了天缺。域外的力量傾瀉而下，天地從此換了顏色。玄微真人沒有攔你，只是散成了漫天微光。' },
+  };
+  function pushFinale(st, k) {
+    const E = FINALE[k];
+    st.q.push({ t: 'msg', sp: E.sp, g: E.g, k: 'x', a: E.a, tx: E.tx }, { t: 'msg', sp: '尾聲', g: '古', k: 'x', a: 'fin_epi', tx: '千萬年後，今日的一切，也成了上古。' });
+  }
+  // 用菩提珠晉升一個境界時聽見梵音：佛門的傳承回到推演之中，下一世起出現在問道卡
+  function fanyin(st) {
+    if (st.flags.fanyin) return;
+    st.flags.fanyin = 1; F(st, 'fanyin');
+    st.q.push({ t: 'msg', sp: '梵音', g: '梵', k: 'x', a: 'fanyin', tx: '破境的那一刻，碎去的菩提珠化作點點金光。你聽見遠方傳來梵音，像是有人在很久以前替你誦過經。' });
   }
 
   // 轉世：飛昇後的下一世帶著前世暗線；菩提珠可帶入輪迴
@@ -1182,14 +1376,19 @@
     else if (first) { st.pool += cap(to) - cap(st.realm); st.top = to; F(st, 'rise:' + to); }
     else { st.pool += st.escrow[to] || 0; delete st.escrow[to]; F(st, 'back'); }
     if (first && to === 2 && !dem && !(st.mo > 0)) F(st, 'pure');
+    if (first && to === 2 && foSect(st)) { F(st, 'fo:zheng'); st.roleFx = { t: '正佛', bad: false }; }   // 佛門弟子結丹，成為正佛
     if (dem && to >= 3 && st.role.path === 'wanted' && !st.sched.some(s => s.id === 'd_path')) st.sched.push({ id: 'd_path', at: st.cards + 1 });
-    st.hist.push({ r: to, rc: st.rc, cards: st.cards, years: Math.round(st.years), dm: dem || undefined, back: !first || undefined, duo: st.duo ? true : undefined });
+    const fo = isFo(st) && !!FO_REALM[to];
+    st.hist.push({ r: to, rc: st.rc, cards: st.cards, years: Math.round(st.years), dm: dem || undefined, back: !first || undefined, duo: st.duo ? true : undefined, fo: fo || undefined });
     st.realm = to; st.pool = Math.min(st.pool, lifeCap(st));
     const carry = carryOf(st);
     st.xiu = carry; st.dao = CFG.daoAfterBreak; st.rc = 0;
     const tail = carry ? `你以${roleName(st)}之身破境，一入新境便帶著${carry}%的修為。` : '';
-    st.q.push({ t: 'msg', sp: '突破', g: (dem ? DEMON_TITLE[to] : REALMS[to])[0], k: 'x', a: 'rise',
-      tx: (st.duo ? `奪舍之身再破一境，你踏入了${dem ? DEMON_TITLE[to] + '之境' : REALMS[to] + '期'}。壽元不會再增加了。`
+    const RN = rName(to, dem, fo);
+    st.q.push({ t: 'msg', sp: '突破', g: (fo ? FO_REALM[to] : dem ? DEMON_TITLE[to] : REALMS[to])[0], k: 'x', a: 'rise',
+      tx: (st.duo ? `奪舍之身再破一境，你踏入了${dem && !fo ? DEMON_TITLE[to] + '之境' : RN}。壽元不會再增加了。`
+        : fo ? (first ? `你證得「${FO_REALM[to]}」之境！${dem ? '魔焰更盛，壽元也隨之暴漲，只是歲月流逝得比旁人更快。' : '壽元大增，往後的歲月也流轉得更快了。'}`
+          : `你重返「${FO_REALM[to]}」之境，先前被收回的壽元也一併歸還。`)
         : dem ? (first ? `你突破為${DEMON_TITLE[to]}！魔焰更盛，壽元也隨之暴漲，只是歲月流逝得比旁人更快。`
           : `你重返${DEMON_TITLE[to]}之境，先前被收回的壽元也一併歸還。`)
           : first ? `你踏入了${REALMS[to]}期！壽元大增，往後的歲月也流轉得更快了。`
@@ -1228,6 +1427,19 @@
     st.hist[st.hist.length - 1].blood = true;
     st.pool = Math.min(lifeCap(st), st.pool + CFG.bloodLife / 100 * cap(st.realm));
     st.roleFx = { t: DEMON_TITLE[st.realm], bad: true };
+  }
+
+  // 佛門弟子結丹時凝成血舍利：必定破境，從此是魔佛（算魔修，正道通緝，但仍是佛門的人）
+  function becomeMofo(st, rng) {
+    st.role = { k: 'demon', path: 'fo', s: 'fo', hunted: true, traitor: false, rank: 0 };
+    st.prestige = 0;
+    F(st, 'fo:mo');
+    if (st.realm <= 3) st.sha += 2;
+    st.q.push({ t: 'msg', sp: '血舍利', g: '血', k: 'b', a: 'fo_blood', tx: '舍利在你體內凝成，卻是一片血紅。從此你是魔佛，正道人人得而誅之。' });
+    shatterBodhi(st, '血舍利凝成的那一刻，菩提珠碎成了齏粉。');
+    rise(st, rng);
+    st.hist[st.hist.length - 1].sheli = true;
+    st.roleFx = { t: '魔佛', bad: true };
   }
 
   function fall(st) {
@@ -1306,6 +1518,7 @@
     F(st, 'bodhi:use');
     st.q.push({ t: 'msg', sp: '菩提珠', g: '珠', k: 'o', a: 'bodhi', tx: '你捏碎菩提珠，佛光自指間迸開，瓶頸應聲而破。' });
     rise(st, rng);
+    fanyin(st);
     const added = st.q.splice(before);   // 破境的訊息排在最前面，原本的卡接在後面
     st.q.unshift(...added, c);
     advance(st, rng);
@@ -1346,6 +1559,7 @@
       case 'bt': {
         const B = btOf(st), ch = B[side];
         if (ch.cost && st.stone < ch.cost) return { ok: false };
+        if (ch.blood && ch.fo) { F(st, 'bt:blood'); becomeMofo(st, rng); break; }
         if (ch.blood) { F(st, 'bt:blood'); becomeDemon(st, rng); break; }
         if (B.L.blood && side === 'R') { st.mo = Math.max(0, (st.mo || 0) - CFG.moResist); F(st, 'resist'); }
         if (ch.cost) st.stone -= ch.cost;
@@ -1359,6 +1573,7 @@
           delete st.items.bodhi; F(st, 'bodhi:guard');
           st.q.push({ t: 'msg', sp: '菩提珠', g: '珠', k: 'o', a: 'bodhi', tx: '靈力逆衝的那一瞬，菩提珠替你擋下了反噬，化作齏粉。你順勢破境。' });
           rise(st, rng);
+          fanyin(st);
         } else {
           apply(st, CFG.btFail); dl = -1;
           st.q.push({ t: 'msg', sp: '衝關失敗', g: '挫', k: 'x', a: 'btfail', tx: '靈力逆衝經脈，衝關失敗。修為與道心都受了損，還折了些壽元。' });
@@ -1379,7 +1594,19 @@
       case 'sp': {
         const i = side === 'L' ? 0 : 1, say = (sp, g, a, tx) => st.q.push({ t: 'msg', sp, g, k: 'x', a, tx });
         F(st, 'sp:' + c.k);
-        if (c.k === 'sword') { st.sword = c.o[i]; say(isDemon(st) ? '本命魔劍' : '本命飛劍', '劍', 'x_sword', `你以心血溫養劍胚，替它取名「${st.sword}」。從此劍隨心動。`); }
+        if (c.k === 'wen') {
+          const sk = c.o[i];
+          joinSect(st, sk);
+          say('問道', '問', 'x_wen', `你拜入${SECTS[sk].name}，師父是${SECTS[sk].shifu}。`);
+        } else if (c.k === 'fin') {
+          if (side === 'L') {                       // 現在就補天：這一世就此結束
+            st.q = [];
+            st.end = { kind: 'fin', fin: 'butian', realm: st.realm, years: Math.round(st.years), cards: st.cards, duo: false, dem: false, waves: 0 };
+            F(st, 'end:fin'); F(st, 'fin:butian');
+            pushFinale(st, 'butian');
+            st.q.push({ t: 'end', kind: 'fin' });
+          } else { st.endPend = 1; F(st, 'fin:wait'); st.q.unshift({ t: 'msg', sp: SHIFU, g: '天', k: 'x', a: 'x_fin', tx: '玄微真人點了點頭：「那就讓這一世來決定。」' }); }   // 先回話，再問道
+        } else if (c.k === 'sword') { st.sword = c.o[i]; say(isDemon(st) ? '本命魔劍' : '本命飛劍', '劍', 'x_sword', `你以心血溫養劍胚，替它取名「${st.sword}」。從此劍隨心動。`); }
         else if (c.k === 'title') {
           const id = c.o[i];
           st.sched = st.sched.filter(x => x.sp !== 'title');
@@ -1519,6 +1746,71 @@
     return ns;
   }
 
+  // ── v2.0.0 測試捷徑：宗門、佛門、金色進化、天缺與終局 ──
+  // 這一世改投某個宗門（境界不變；這一世也當作已解鎖）
+  function devSect(st, s, rng) {
+    st.facts = [];
+    st.cur = null; st.q = st.q.filter(c => c.t === 'msg');
+    if (st.wd && s !== 'wd' && !st.wd.sects.includes(s)) st.wd.sects.push(s);
+    joinSect(st, s);
+    advance(st, rng);
+  }
+  // 立刻問道：從問道宗與全部宗門挑兩個
+  function devWen(st, rng) {
+    st.facts = [];
+    st.cur = null; st.q = st.q.filter(c => c.t === 'msg');
+    st.q.push({ t: 'sp', k: 'wen', all: 1 });
+    advance(st, rng);
+  }
+  // 佛門路線：pure 築基圓滿、毫無魔念（結丹成正佛）；mo 築基圓滿、魔念深重（可凝血舍利）；zheng 剛結丹的正佛；mofo 剛凝成血舍利的魔佛
+  function devFo(st, kind, rng) {
+    const ns = newGame(st.life);
+    ns.wd = st.wd; ns.wdStarted = true;
+    Object.assign(ns, { realm: 1, top: 1, cards: 28, years: 140, pool: 120, xiu: 100, dao: 100, stone: 45, mo: kind === 'mo' ? 5 : 0, q: [], hist: [{ r: 1, rc: 14, cards: 14, years: 70 }] });
+    joinSect(ns, 'fo');
+    ns.hh.sched = true; ns.hh.closed = true;
+    if (kind === 'pure' || kind === 'mo') { ns.cur = { t: 'bt' }; ns.facts = []; ns.roleFx = null; advance(ns, rng); return ns; }
+    Object.assign(ns, { realm: 2, top: 2, pool: 265, xiu: 0, dao: 70, hist: ns.hist.concat([{ r: 2, rc: 14, cards: 28, years: 140, fo: true }]) });
+    if (kind === 'mofo') { ns.role = { k: 'demon', path: 'fo', s: 'fo', hunted: true, traitor: false, rank: 0 }; ns.hist[1].dm = true; ns.hist[1].sheli = true; }
+    ns.q = [{ t: 'msg', sp: '測試路線', g: '試', k: 'x', a: 'test', tx: kind === 'mofo' ? '你是剛凝成血舍利的魔佛。從這裡開始修行。' : '你是剛結成舍利的正佛。從這裡開始修行。' }];
+    ns.facts = []; ns.roleFx = null; advance(ns, rng);
+    return ns;
+  }
+  // 金色進化（佛門）：煉虛期、帶著前身道號，下一張就是會進化的事件
+  function devEvo(st, gid, rng) {
+    const ns = newGame(st.life);
+    ns.wd = st.wd; ns.wdStarted = true;
+    Object.assign(ns, { realm: 5, top: 5, cards: 90, years: 2500, pool: 2600, xiu: 40, dao: 70, stone: 60, q: [], hist: [2, 3, 4, 5].map((r, i) => ({ r, rc: 14, cards: 20 * (i + 1), years: 100 * (i + 1), fo: true })) });
+    joinSect(ns, 'fo');
+    if (gid === 'mieshi') ns.role = { k: 'demon', path: 'fo', s: 'fo', hunted: true, traitor: false, rank: 0 };
+    ns.title = { id: TBY[gid].from, inh: false }; ns.tAsk = 2;
+    ns.hh.sched = true; ns.hh.closed = true;
+    ns.q = [{ t: 'ev', id: gid === 'mieshi' ? 'm_mieshi' : 'z_dari' }];
+    ns.facts = []; ns.roleFx = null; advance(ns, rng);
+    return ns;
+  }
+  // 下一張就是指定的事件（例如只在正盛出現的心魔事件）
+  function devEv(st, id, rng) {
+    st.facts = [];
+    st.cur = null; st.q = st.q.filter(c => c.t === 'msg');
+    if (has(id)) st.q.push({ t: 'ev', id });
+    advance(st, rng);
+  }
+  // 終局選擇卡
+  function devFin(st, rng) {
+    st.facts = [];
+    st.cur = null; st.q = st.q.filter(c => c.t === 'msg');
+    st.q.push({ t: 'sp', k: 'fin' });
+    advance(st, rng);
+  }
+  // 已選「這一世飛昇時再決定」，直接飛昇（dem：以魔修之身）
+  function devFinUp(st, dem, rng) {
+    st.endPend = 1;
+    if (dem && !isDemon(st)) st.role = { k: 'demon', path: 'lone', hunted: false, traitor: false, rank: 0 };
+    if (!dem && isDemon(st)) st.role = { k: 'rogue', rank: 0, traitor: false, hunted: false };
+    devAscend(st, rng);
+  }
+
   // ── 成就 ── test(st, f)：st 為目前狀態，f 為這次選擇發生的事（Set）；secret 為未解鎖時顯示的提示
   const KIND = ['c_loan', 'c_pig', 'c_girl', 'c_youth', 'c_orphan', 'c_dog', 'c_weak', 'c_phoenix', 'c_talis'];
   // 名號是玩家輸入的任意字串，只當純文字：拿掉空白、控制字元、零寬與文字方向控制字元，最多 8 個字；
@@ -1531,13 +1823,14 @@
   function epitaph(st) {
     if (!st.end) return null;
     const e = st.end, dem = e.dem != null ? e.dem : isDemon(st);
-    const end = e.kind === 'up' ? (dem ? '天魔飛昇' : '飛昇成仙') : e.kind === 'qi' ? '走火入魔' : e.kind === 'ding' ? '淪為鼎爐' : e.kind === 'jie' ? '兵解' : '坐化';
-    return { life: st.life, name: cleanName(st.name) || '無名', title: titleName(st), end, realm: dem ? DEMON_TITLE[e.realm] : REALMS[e.realm] + '期', years: e.years, duo: !!e.duo };
+    const end = e.fin ? (e.fin === 'butian' ? '補天' : '撕天') : e.kind === 'up' ? (dem ? '天魔飛昇' : '飛昇成仙') : e.kind === 'qi' ? '走火入魔' : e.kind === 'ding' ? '淪為鼎爐' : e.kind === 'jie' ? '兵解' : '坐化';
+    return { life: st.life, name: cleanName(st.name) || '無名', title: titleName(st), end, realm: rName(e.realm, dem, e.fo), years: e.years, duo: !!e.duo };
   }
   const ended = (st, kind) => !!(st.end && st.end.kind === kind);
-  const ACH_CATS = ['境界', '身分', '正魔', '合歡', '結局', '道心', '物品', '因果', '輪迴'];
+  const ACH_CATS = ['境界', '身分', '正魔', '合歡', '佛門', '結局', '道心', '物品', '因果', '輪迴'];
   const HUNT = '有些路，一旦走了就回不了頭。', NEXT = '飛昇之後，或許還有下一段緣。', MO = '心術不正的人，突破時或許會聽見某個聲音。';
   const HH = '築基期會遇到一位合歡宗仙子。';
+  const FOS = '佛門要等梵音響起之後，才會出現在山腳的岔路口。', FIN = '有些事，要走過很多世才看得見。';
   const ACH = [
     { id: 'r1', cat: '境界', g: '築', name: '初窺門徑', desc: '突破至築基期。', test: st => st.top >= 1 },
     { id: 'r2', cat: '境界', g: '丹', name: '金丹大道', desc: '突破至金丹期。', test: st => st.top >= 2 },
@@ -1573,10 +1866,19 @@
     { id: 'hhjoin', cat: '合歡', g: '歡', name: '合歡聖子', desc: '加入合歡宗，成為聖子。', secret: HH, test: (st, f) => f.has('hh:join') },
     { id: 'hhlord', cat: '合歡', g: '主', name: '合歡宗主', desc: '取代合歡宗主。', secret: HH, test: (st, f) => f.has('hh:lord') },
     { id: 'ding', cat: '合歡', g: '沉', name: '溫柔鄉', desc: '淪為合歡宗仙子的鼎爐。', secret: HH, test: st => ended(st, 'ding') },
+    // v2.0.0 佛門
+    { id: 'fanyin', cat: '佛門', g: '梵', name: '梵音入耳', desc: '用菩提珠破境時聽見梵音。', secret: '善有善報，報在一串珠子上。', test: (st, f) => f.has('fanyin') },
+    { id: 'sheli', cat: '佛門', g: '舍', name: '結成舍利', desc: '佛門弟子結丹，成為正佛。', secret: FOS, test: (st, f) => f.has('fo:zheng') },
+    { id: 'xuesheli', cat: '佛門', g: '血', name: '血舍利', desc: '佛門弟子結丹時入魔，成為魔佛。', secret: FOS, test: (st, f) => f.has('fo:mo') },
+    { id: 'jimie', cat: '佛門', g: '寂', name: '寂滅', desc: '佛門走到寂滅（大乘）。', secret: FOS, test: st => isFo(st) && st.realm >= 7 },
+    { id: 'lidi', cat: '佛門', g: '佛', name: '立地成佛', desc: '以正佛之身飛昇。', secret: FOS, test: st => ended(st, 'up') && isFo(st) && !isDemon(st) },
+    { id: 'fomo', cat: '佛門', g: '念', name: '佛魔一念', desc: '以魔佛之身飛昇。', secret: FOS, test: st => ended(st, 'up') && isFo(st) && isDemon(st) },
     { id: 'age', cat: '結局', g: '終', name: '壽終坐化', desc: '壽元耗盡，坐化一次。', test: st => ended(st, 'age') },
     { id: 'qi', cat: '結局', g: '魔', name: '走火入魔', desc: '在煉氣期道心崩毀。', test: st => ended(st, 'qi') },
     { id: 'close', cat: '結局', g: '劫', name: '功虧一簣', desc: '在渡劫期坐化，或在天劫中肉身被毀。', test: (st, f) => (ended(st, 'age') && st.end.realm === 8) || f.has('tribfall') },
     { id: 'jie', cat: '結局', g: '解', name: '兵解轉世', desc: '天劫失敗後，沒有奪舍，就此兵解。', test: st => ended(st, 'jie') && !st.duo },
+    { id: 'butian', cat: '結局', g: '補', name: '補天', desc: '以一身道果補上天缺。', secret: FIN, test: st => !!(st.end && st.end.fin === 'butian') },
+    { id: 'sitian', cat: '結局', g: '裂', name: '撕天', desc: '以魔證道，撕開天缺。', secret: FIN, test: st => !!(st.end && st.end.fin === 'sitian') },
     { id: 'fall', cat: '道心', g: '碎', name: '道心破碎', desc: '第一次跌落境界。', test: (st, f) => f.has('fall') },
     { id: 'back', cat: '道心', g: '回', name: '浪子回頭', desc: '跌境之後，重返原本的境界。', test: (st, f) => f.has('back') && !st.duo },
     { id: 'demon', cat: '道心', g: '斬', name: '斬卻心魔', desc: '直面心魔（或直視往事），並且勝出。', test: (st, f) => f.has('demon:good') },
@@ -1616,7 +1918,8 @@
     choiceOf, optFor, evOf, effOf, outcomes, bars, dots, bag, memo, roleName, realmName, titleOf, isDemon, achCheck, fmt, examP, carryOf, stepDown,
     canUseBodhi, useBodhi, canGain, tribN, fightP, epitaph, cleanName,
     TITLES, TBY, CAMP, RANK_T, RANK_W, titleInfo, callName, fullName, campOf, eligible, inheritCands, bondList, BOND, PLACE, KEEP,
-    devSet, devGain, devAscend, devDemon, devOrtho, devHehuan, devDuo, devSp };
+    SECTS, SECT_IDS, FO_REALM, SCROLLS, OPEN, TIER_NAME, mkWorld, worldStart, sectId, isFo, rankName, rName, joinSect, retroSects, whoOk,
+    devSet, devGain, devAscend, devDemon, devOrtho, devHehuan, devDuo, devSp, devSect, devWen, devFo, devEvo, devEv, devFin, devFinUp };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.XX = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
