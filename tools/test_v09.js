@@ -93,9 +93,22 @@ const fresh = (patch) => { const st = X.newGame(1); st.q = []; Object.assign(st,
   put(st, 'a_bully', { R: 0 });                     // 築基後第一次打鬥賭局，贏了
   X.choose(st, 'R', r); flush(st);
   ok(!!st.items.taie, '築基後第一次打鬥賭局獲勝，得到太阿劍');
-  const v = (put(st, 'b_leak', {}), X.view(st));
-  ok(v.R.notes.some(n => /七成五/.test(n)), '持有太阿劍，打鬥勝算七成五');
-  ok(X.choiceOf(st, 'R').rand[0].p === 0.75, '打鬥賭局勝率 0.75');
+  // 打鬥勝算（使用者 12/22）：修為 − 對手實力 + 50，最低 5%；太阿劍再加 25%
+  put(st, 'b_leak', {}); st.cur.foe = { R: '中期' }; st.xiu = 50;
+  const v = X.view(st);
+  ok(v.R.notes.some(n => /對手：築基中期｜勝算約 75%（含太阿劍 \+25%）/.test(n)), '往右滑看得到對手實力與勝算（含太阿劍）');
+  ok(X.choiceOf(st, 'R').rand[0].p === 0.75, '修為五成、對手中期、持太阿劍：勝算 75%');
+  st.xiu = 75;
+  ok(X.choiceOf(st, 'R').rand[0].p === 1, '持太阿劍、修為七成五、對手中期：必勝');
+  const nk = fresh({ realm: 2, top: 2, pool: 400 });
+  const P = (xiu, stage) => { nk.xiu = xiu; return X.fightP(nk, stage); };
+  ok(P(50, '中期') === 0.5 && P(50, '初期') === 0.7 && P(50, '後期') === 0.3 && P(50, '大圓滿') === 0.1, '沒有太阿劍：對手中期時勝算等於修為，初期多兩成、後期少兩成、大圓滿少四成');
+  ok(P(0, '大圓滿') === 0.05 && P(100, '初期') === 1, '勝算最低 5%、最高 100%');
+  put(nk, 'b_leak', {});
+  ok(['中期', '後期', '大圓滿'].includes(nk.cur.foe.R), '強敵的實力在卡片出現時就決定（中期到大圓滿）');
+  const f0 = nk.cur.foe.R; X.view(nk); X.view(nk);
+  ok(nk.cur.foe.R === f0, '同一張卡的對手實力不會變');
+  ok(!X.view(nk).R.notes.some(n => /照不透/.test(n)), '打鬥勝算看得到，不再是吉凶各半');
   const s2 = fresh({ realm: 1, top: 1, pool: 200 });
   put(s2, 'a_bully', { R: 1 });                     // 第一次就輸了
   X.choose(s2, 'R', r); flush(s2);
@@ -333,6 +346,48 @@ const fresh = (patch) => { const st = X.newGame(1); st.q = []; Object.assign(st,
   const zl = fresh({ realm: 5, top: 5, pool: 3200 }); zl.role = { k: 'sect', rank: 4, traitor: false, hunted: false };
   c = seen(zl, 6000);
   ok(c.g_bounty && !c.g_bounty_k && !c.s_grant_k, '長老照舊遇到原本的事件');
+}
+// 合歡（使用者 12/22 回報：反客為主成功，卻還是淪為鼎爐）
+{
+  const r2 = rngOf(11);
+  let st = X.newGame(1); st = X.devHehuan(st, r2); X.advance(st, r2); flush(st);
+  ok(st.cur.t === 'ev' && /^hh_m/.test(st.cur.id), '合歡路線：眼前是第三次相會');
+  st.sched.push({ id: 'hh_m3', at: st.cards + 3 });                      // 同一境界排好的另一次邀約
+  X.choose(st, 'R', r2);
+  const q1 = [st.cur, ...st.q].filter(Boolean);
+  const iMsg = q1.findIndex(c => c.t === 'msg' && /沒能守住/.test(c.tx)), iBig = q1.findIndex(c => c.t === 'ev' && c.id === 'hh_big');
+  ok(iMsg >= 0 && iBig > iMsg, '先交代第三次相會的結果，再進大合歡');
+  flush(st);
+  ok(st.cur.t === 'ev' && st.cur.id === 'hh_big', '接著就是大合歡');
+  st.cur.roll = { R: 0 };                                                // 反客為主成功
+  X.choose(st, 'R', r2);
+  const q2 = [st.cur, ...st.q].filter(Boolean);
+  const iWin = q2.findIndex(c => c.t === 'msg' && /逆轉陣法/.test(c.tx)), iJoin = q2.findIndex(c => c.t === 'ev' && c.id === 'hh_join');
+  ok(iWin >= 0 && iJoin > iWin && !q2.some(c => c.t === 'msg' && /沒能守住/.test(c.tx)), '收服成功的結果先出現，再接合歡宗主派人來，不會再冒出被採補的話');
+  flush(st); X.choose(st, 'L', r2); flush(st);                            // 不入合歡宗，只留下鼎爐
+  ok(st.hh.furnace && !st.end, '收服了仙子，這一世照常修行');
+  let meets = 0, bigs = 0;
+  for (let i = 0; i < 400; i++) { st.cur = null; st.q = []; st.recent = []; X.advance(st, r2); if (st.cur.t === 'ev' && /^hh_m|^b_hehuan/.test(st.cur.id)) meets++; if (st.cur.t === 'ev' && st.cur.id === 'hh_big') bigs++; }
+  ok(!meets && !bigs && !st.sched.some(s => /^hh_m/.test(s.id)), '收服之後，之前排好的邀約作廢，不會再有大合歡');
+  // 加入合歡宗、斷了念頭也一樣
+  const s2 = X.newGame(1); s2.hh = { lv: 2, dec: 0, closed: false, sched: true, furnace: false, joined: true, done: true }; s2.sched = [{ id: 'hh_m2', at: 0 }]; s2.q = []; s2.cur = null; X.advance(s2, r2);
+  ok(!(s2.cur.t === 'ev' && /^hh_m/.test(s2.cur.id)), '入了合歡宗，仙子的邀約不會再來');
+  const s3 = X.newGame(1); s3.hh = { lv: 0, dec: 0, closed: true, sched: true, furnace: false, joined: false, done: false }; s3.sched = [{ id: 'hh_m4', at: 0 }]; s3.q = []; s3.cur = null; X.advance(s3, r2);
+  ok(!(s3.cur.t === 'ev' && /^hh_m/.test(s3.cur.id)), '斷了合歡的念頭，排好的邀約也不會來');
+}
+// 輪迴取名（使用者 12/22）：名號只當純文字，保留各種符號；拿掉空白、控制字元，最多 8 個字
+{
+  ok(X.cleanName('  李 逍遙 ') === '李逍遙', '名號拿掉空白');
+  ok(X.cleanName('<img src=x onerror=alert(1)>') === '<imgsrc=', '名號照原樣保留符號，只截到 8 個字（顯示時當純文字）');
+  ok(X.cleanName('a\u202Ebc\u200b') === 'abc', '拿掉文字方向與零寬字元');
+  ok(X.cleanName('😀😀😀😀😀😀😀😀😀😀') === '😀'.repeat(8), '以字為單位截斷，不會切壞表情符號');
+  ok(X.cleanName({ toString() { return '<b>'; } }) === '' && X.cleanName(null) === '', '不是字串的值一律當成沒取名');
+  ok(X.newGame(3).name === null, '新的一世還沒取名');
+  const st = fresh({ realm: 4, top: 4, pool: 1600 }); st.name = '"><script>'; st.end = { kind: 'age', realm: 4, years: 1234, cards: 99 };
+  const ep = X.epitaph(st);
+  ok(ep.name === '"><scrip' && ep.end === '坐化' && ep.realm === '化神期' && ep.years === 1234, '一世結束的紀錄：名號、結局、境界、年數');
+  const s2 = X.newGame(1); s2.name = '  張\u0000三 '; X.advance(s2, r);
+  ok(s2.name === '張三', '讀進來的存檔，名號也會整理成純文字');
 }
 // 14. 奪舍
 {

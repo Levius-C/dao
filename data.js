@@ -174,7 +174,7 @@
     { id: 'a_bully', who: 'sect', rank: [0, 1], sp: '外門惡徒', g: '霸', k: 'p', r: [0, 1],
       tx: '幾名弟子仗著長老撐腰，要強佔你的修煉洞府。',
       L: { t: '讓出洞府', d: 4, x: -4, pr: -3 },
-      R: { t: '以一敵三', fight: true, rand: [
+      R: { t: '以一敵三', fight: true, foe: 'mid', rand: [
         { p: 0.5, x: 24, d: 3, m: '你以一敵三，打得他們抱頭鼠竄。', pr: 8 },
         { p: 0.5, x: 3, d: -6, l: -2, m: '寡不敵眾，你被打得鼻青臉腫。', pr: -2, e: { l: 0 } }] } },
     { id: 'a_stall', sp: '地攤', g: '攤', k: 'o', r: [0, 1],
@@ -234,7 +234,7 @@
     { id: 'b_qilin', noDemon: true, sp: '麒麟幼獸', g: '麟', k: 'm', r: [2, 3],
       tx: '林間一頭通體雪白的麒麟幼獸，正好奇地盯著你。',
       L: { t: '輕撫其首', d: 10, x: 5 },
-      R: { t: '設法捕捉', fight: true, rand: [
+      R: { t: '設法捕捉', fight: true, foe: 'weak', rand: [
         { p: 0.5, s: 40, m: '你捉住了幼獸，賣了個天價。' },
         { p: 0.5, l: -4, d: -8, m: '母獸趕到，你被打得只剩半條命。', e: { l: -2 } }] } },
     { id: 'b_auction', sp: '拍賣會', g: '拍', k: 'o', r: [2, 3], w: 6, rare: true,
@@ -253,13 +253,13 @@
     { id: 'b_leak', sp: '強敵', g: '敵', k: 'm', r: [2, 3],
       tx: '你身懷異寶的消息走漏，有人上門強索。',
       L: { t: '交出靈石', s: -15, d: -4, ifItem: { t: '交出寶物', s: 0, lose: 'any' } },
-      R: { t: '以死相拼', fight: true, rand: [
+      R: { t: '以死相拼', fight: true, foe: 'strong', rand: [
         { p: 0.5, x: 16, d: 6, m: '你擊退了來人，聲名大噪。' },
         { p: 0.5, s: -10, d: -6, l: -4, m: '你重傷落敗，寶物還是被搶走了。', e: { l: -2 }, lose: 'any' }] } },
     { id: 'b_tourney', who: 'sect', rank: [0, 3], sp: '仙門大比', g: '比', k: 'p', r: [2, 3],
       tx: '仙門大比開幕，各宗天驕齊聚一堂。',
       L: { t: '觀戰學習', x: 13, d: 3, pr: 1 },
-      R: { t: '報名參賽', fight: true, rand: [
+      R: { t: '報名參賽', fight: true, foe: 'mid', rand: [
         { p: 0.5, s: 25, x: 19, m: '你力壓群雄，一戰成名！', pr: 12 },
         { p: 0.5, x: 6, d: -8, m: '你敗下陣來，心中頗為不甘。', pr: -3 }] } },
     { id: 'b_dog', noDemon: true, sp: '大黑狗', g: '犬', k: 'm', r: [2, 3], once: true,
@@ -332,7 +332,7 @@
     { id: 'h_realm', sp: '五族秘境', g: '境', k: 's', r: [4, 5],
       tx: '五族秘境百年一開，各方強者雲集。',
       L: { t: '在外圍探索', x: 13, s: 8 },
-      R: { t: '深入核心', fight: true, rand: [
+      R: { t: '深入核心', fight: true, foe: 'mid', rand: [
         { p: 0.5, x: 32, s: 20, m: '你在核心得了一場大造化。' },
         { p: 0.5, l: -5, d: -8, m: '你身陷絕地，九死一生才逃了出來。' }] } },
     { id: 'h_rift', sp: '虛空裂縫', g: '虛', k: 's', r: [4, 5], w: 6,
@@ -473,7 +473,7 @@
     { id: 'i_thief', sp: '蒙面人', g: '盜', k: 'm', w: 6, once: true, req: { has: 'mirror' }, item: true,
       tx: '深夜，一個蒙面人摸進洞府，直盯著你懷裡的天機鏡。',
       L: { t: '交出天機鏡保命', lose: 'mirror', d: -4 },
-      R: { t: '拚死護鏡', fight: true, rand: [
+      R: { t: '拚死護鏡', fight: true, foe: 'weak', rand: [
         { p: 0.5, x: 13, d: 6, m: '你擊退了蒙面人，鏡子完好無損。' },
         { p: 0.5, l: -4, d: -6, lose: 'mirror', m: '你受了重傷，天機鏡還是被搶走了。', e: { l: -2 } }] } },
     // ── 宗門職位：晉升（可婉拒，之後還會再來）──
@@ -561,7 +561,7 @@
     { id: 's_summit', who: 'sect', rank: [5, 5], sp: '天下大會', g: '會', k: 'p',
       tx: '各大宗門齊聚論劍，你代表宗門出席。',
       L: { t: '以和為貴', d: 10, s: 10, pr: 4 },
-      R: { t: '技壓群雄', fight: true, rand: [
+      R: { t: '技壓群雄', fight: true, foe: 'strong', rand: [
         { p: 0.5, x: 30, s: 25, m: '你一劍壓服群雄，宗門聲威大振。', pr: 12 },
         { p: 0.5, d: -12, m: '你棋差一著，宗門顏面無光。', pr: -4 }] } },
     // ── 離開宗門：正式請辭成為散修；叛逃則會被追殺 ──
@@ -609,13 +609,13 @@
     { id: 't_hunt', who: 'rogue', hunted: true, w: 10, sp: '追兵', g: '追', k: 'm',
       tx: '宗門追殺令已下，昔日同門正四處打探你的下落。',
       L: { t: '隱姓埋名，躲進深山', d: -5, l: -3, e: { l: -1 } },
-      R: { t: '迎頭痛擊', fate: true, tag: 'hunt', fight: true, rand: [
+      R: { t: '迎頭痛擊', fate: true, tag: 'hunt', fight: true, foe: 'weak', rand: [
         { p: 0.5, x: 16, d: 6, m: '你擊退了追兵，又一次逃出生天。' },
         { p: 0.5, l: -5, d: -10, m: '追兵人多勢眾，你身受重傷才逃脫。', e: { l: -3 } }] } },
     { id: 't_judge', who: 'rogue', hunted: true, minR: 2, w: 10, sp: '執法長老', g: '法', k: 'p',
       tx: '宗門執法長老親自出手，要清理門戶。',
       L: { t: '獻上靈石求饒', cost: 40, d: -8, pardon: true, m: '執法長老收下靈石，冷冷地說：「從此兩不相欠。」' },
-      R: { t: '拚死一戰', fate: true, tag: 'hunt', fight: true, rand: [
+      R: { t: '拚死一戰', fate: true, tag: 'hunt', fight: true, foe: 'strong', rand: [
         { p: 0.5, x: 24, d: 6, pardon: true, m: '你擊敗了執法長老，宗門從此不敢再派人來。' },
         { p: 0.5, l: -7, d: -15, m: '你被打成重傷，勉強逃得一命。', e: { l: -4 } }] } },
     { id: 't_return', who: 'rogue', hunted: true, w: 8, sp: '舊日同門', g: '舊', k: 'p',
@@ -648,7 +648,7 @@
     { id: 'o_purge', who: 'orth', minR: 3, sp: '剿魔令', g: '剿', k: 'o',
       tx: '一夥魔修盤踞西山，屢屢擄掠凡人，各宗發下剿魔令。',
       L: { t: '專心修煉，讓別人去', x: 14, d: -3 },
-      R: { t: '領隊剿魔', tag: 'purge', fight: true, rand: [
+      R: { t: '領隊剿魔', tag: 'purge', fight: true, foe: 'weak', rand: [
         { p: 0.5, s: 25, x: 16, d: 6, m: '你斬盡群魔，救回了被擄的凡人。' },
         { p: 0.5, l: -5, d: -10, m: '魔修設下埋伏，你負傷撤回。' }] } },
     { id: 'o_child', who: 'orth', minR: 3, once: true, sp: '魔修幼子', g: '幼', k: 'p',
@@ -662,13 +662,13 @@
     { id: 'o_duel', who: 'orth', minR: 4, sp: '魔教教主', g: '約', k: 'm',
       tx: '魔教教主放話，要你孤身赴約，一決生死。',
       L: { t: '不中他的激將法', x: 10, d: -4 },
-      R: { t: '孤身赴約', fate: true, tag: 'purge', fight: true, rand: [
+      R: { t: '孤身赴約', fate: true, tag: 'purge', fight: true, foe: 'boss', rand: [
         { p: 0.5, x: 36, d: 10, m: '你斬下了魔教教主的首級，名震天下。' },
         { p: 0.5, l: -7, d: -15, m: '這是個圈套，你重傷才殺出重圍。' }] } },
     { id: 'o_war', who: 'orth', minR: 5, sp: '正魔大戰', g: '戰', k: 's',
       tx: '正魔大戰全面爆發，正道各宗都要派人上陣。',
       L: { t: '鎮守後方', d: 6, x: 10 },
-      R: { t: '親赴前線', tag: 'purge', fight: true, rand: [
+      R: { t: '親赴前線', tag: 'purge', fight: true, foe: 'mid', rand: [
         { p: 0.5, x: 30, s: 20, m: '你在陣前連斬數名魔頭，正道士氣大振。' },
         { p: 0.5, l: -6, d: -12, m: '魔道大軍勢不可擋，你身負重傷退下。' }] } },
     { id: 'o_mole', who: 'sect', rank: [0, 4], minR: 3, sp: '同門長老', g: '疑', k: 'p',
@@ -713,7 +713,7 @@
     { id: 'd_rival', who: 'demon', sp: '魔頭', g: '爭', k: 'p',
       tx: '另一名魔頭看上了你的洞府，要你讓出來。',
       L: { t: '讓給他，另覓他處', d: -6, x: 10 },
-      R: { t: '鬥法分高下', fight: true, rand: [
+      R: { t: '鬥法分高下', fight: true, foe: 'mid', rand: [
         { p: 0.5, x: 18, d: 10, s: 12, m: '你吞了他的魔元，連洞府帶寶物一併收下。' },
         { p: 0.5, l: -4, d: -8, m: '你技不如人，帶傷逃走。', e: { l: -2 } }] } },
     { id: 'd_mirror', who: 'demon', sp: '倒影', g: '影', k: 's',
@@ -735,7 +735,7 @@
     { id: 'd_hunt', who: 'demon', hunted: true, w: 8, sp: '正道追兵', g: '追', k: 'm',
       tx: '正道追兵循著血腥味，找到了你的藏身之處。',
       L: { t: '收斂魔氣，連夜遁走', d: -4, l: -2, e: { l: 0 } },
-      R: { t: '迎頭反殺', fate: true, tag: 'dhunt', fight: true, rand: [
+      R: { t: '迎頭反殺', fate: true, tag: 'dhunt', fight: true, foe: 'weak', rand: [
         { p: 0.5, x: 16, d: 10, m: '追兵盡數伏誅，你的魔名更盛。' },
         { p: 0.5, l: -4, d: -10, m: '追兵佈下了誅魔大陣，你重傷才突圍而出。', e: { l: -2 } }] } },
     { id: 'd_list', who: 'demon', hunted: true, sp: '追殺名單', g: '榜', k: 'o',
@@ -745,7 +745,7 @@
     { id: 'd_judge', who: 'demon', hunted: true, minR: 4, w: 8, sp: '正道大能', g: '誅', k: 'p',
       tx: '正道派出一名大能，誓要將你挫骨揚灰。',
       L: { t: '遁入魔域深處', cost: 30, d: -6 },
-      R: { t: '以命相搏', fate: true, tag: 'dhunt', fight: true, rand: [
+      R: { t: '以命相搏', fate: true, tag: 'dhunt', fight: true, foe: 'boss', rand: [
         { p: 0.5, x: 30, d: 10, s: 20, m: '你斬下了那名大能，正道為之震動。' },
         { p: 0.5, l: -7, d: -15, m: '你被打得魔軀崩裂，只剩一口氣逃了出來。' }] } },
     { id: 'd_path', chain: true, sp: '群魔來投', g: '途', k: 'x',
@@ -771,7 +771,7 @@
     { id: 'd_war', who: 'demon', path: ['cult'], minR: 4, w: 9, sp: '正魔大戰', g: '戰', k: 's',
       tx: '正道各宗結成聯軍，兵臨你的魔教總壇。',
       L: { t: '棄壇轉移，保存實力', s: -20, d: -8 },
-      R: { t: '傾教迎戰', fate: true, tag: 'war', fight: true, rand: [
+      R: { t: '傾教迎戰', fate: true, tag: 'war', fight: true, foe: 'strong', rand: [
         { p: 0.5, x: 28, s: 20, d: 10, m: '正道聯軍潰不成軍，你的魔教威震天下。' },
         { p: 0.5, l: -6, d: -16, s: -15, m: '總壇被攻破，你帶著殘部殺出重圍。' }] } },
     { id: 'd_heir', who: 'demon', path: ['cult'], once: true, sp: '少年魔修', g: '徒', k: 'p',
@@ -809,19 +809,19 @@
     { id: 'd_partner', who: 'demon', path: ['lone'], sp: '另一名散魔', g: '劫', k: 'p',
       tx: '荒野中，另一名散魔提議聯手劫掠正道商隊。',
       L: { t: '自己動手，不分給別人', s: 18, d: 4 },
-      R: { t: '聯手幹一票', fight: true, rand: [
+      R: { t: '聯手幹一票', fight: true, foe: 'weak', rand: [
         { p: 0.5, s: 35, d: 6, m: '商隊滿載而歸，你們五五分帳。' },
         { p: 0.5, s: -10, d: -8, l: -3, m: '他在分贓時捅了你一刀。' }] } },
     { id: 'd_master', who: 'demon', r: [2, 3], once: true, sp: '昔日師父', g: '師', k: 'p',
       tx: '昔日的師父找到了你，眼中滿是痛惜。',
       L: { t: '避而不見', d: -6, x: 10 },
-      R: { t: '拔劍相向', fate: true, fight: true, rand: [
+      R: { t: '拔劍相向', fate: true, fight: true, foe: 'strong', rand: [
         { p: 0.5, d: 20, x: 12, m: '你親手斬斷了最後的牽絆。' },
         { p: 0.5, l: -5, d: -14, m: '師父手下留情，你卻輸得一敗塗地。', e: { l: -3 } }] } },
     { id: 'd_elder', who: 'demon', r: [2, 3], sp: '魔道前輩', g: '老', k: 'p', rare: true, notPath: ['hehuan'],
       tx: '一名魔道前輩看中你，願傳你一門{階}魔功。',
       L: { t: '拜他為師', x: 20, d: 4, s: -5, use: true },
-      R: { t: '學成之後，殺師奪功', fight: true, rand: [
+      R: { t: '學成之後，殺師奪功', fight: true, foe: 'strong', rand: [
         { p: 0.5, x: 26, d: 12, s: 15, m: '你吞下了他畢生的積蓄。' },
         { p: 0.5, d: -12, l: -4, m: '老魔早有防備，你反被他重創。', e: { l: -2 } }] } },
     { id: 'd_sea', who: 'demon', r: [4, 5], sp: '血海', g: '海', k: 's',
@@ -837,7 +837,7 @@
     { id: 'd_invade', who: 'demon', r: [6, 7, 8], sp: '域外天魔', g: '魔', k: 'm',
       tx: '域外天魔大舉入侵，正道各宗自顧不暇。',
       L: { t: '趁亂打劫正道宗門', s: 30, d: 10 },
-      R: { t: '與天魔交手，奪其本源', fight: true, rand: [
+      R: { t: '與天魔交手，奪其本源', fight: true, foe: 'strong', rand: [
         { p: 0.5, x: 36, m: '你吞噬了一頭天魔的本源。' },
         { p: 0.5, l: -5, d: -12, m: '天魔的本源反噬，你的魔軀險些崩散。' }] } },
     { id: 'd_soul', who: 'demon', r: [6, 7, 8], sp: '神魔殘魂', g: '魂', k: 'm',
@@ -849,13 +849,13 @@
     { id: 'd_last', who: 'demon', r: [7, 8], sp: '正道魁首', g: '首', k: 'p',
       tx: '正道最後一位大乘修士，擋在你的面前。',
       L: { t: '暫避鋒芒', d: -8, x: 12 },
-      R: { t: '一戰定正魔', fate: true, tag: 'dhunt', fight: true, rand: [
+      R: { t: '一戰定正魔', fate: true, tag: 'dhunt', fight: true, foe: 'boss', rand: [
         { p: 0.5, x: 36, d: 14, m: '你斬落了正道最後的支柱，天下再無人能擋你。' },
         { p: 0.5, l: -7, d: -16, m: '他以身殉道，臨死一擊重創了你。' }] } },
     { id: 'c_avenger', chain: true, sp: '復仇者', g: '仇', k: 'p',
       tx: '被你血洗的地方還有倖存者。他拜入正道宗門，如今帶著師門長輩找上門來。',
       L: { t: '避其鋒芒', d: -4, s: -8 },
-      R: { t: '斬草除根', tag: 'dhunt', fight: true, rand: [
+      R: { t: '斬草除根', tag: 'dhunt', fight: true, foe: 'mid', rand: [
         { p: 0.5, x: 16, d: 10, m: '你連他的師門長輩一起殺了。' },
         { p: 0.5, l: -4, d: -8, m: '對方有備而來，你身受重創。', e: { l: -2 } }] } },
     { id: 'c_debt', chain: true, sp: '當年魔修', g: '報', k: 'p',
@@ -869,7 +869,7 @@
     { id: 'c_revenge', chain: true, sp: '正道先鋒', g: '戰', k: 's',
       tx: '被你血洗的小宗還有倖存者，他們請來了正道聯軍的先鋒。',
       L: { t: '棄壇暫避', s: -15, d: -6 },
-      R: { t: '正面迎擊', tag: 'war', fight: true, rand: [
+      R: { t: '正面迎擊', tag: 'war', fight: true, foe: 'strong', rand: [
         { p: 0.5, x: 20, s: 15, d: 8, m: '先鋒全軍覆沒，正道一時不敢再犯。' },
         { p: 0.5, l: -5, d: -12, m: '先鋒早有準備，你折損了不少教眾。' }] } },
     { id: 'c_heir', chain: true, sp: '傳人', g: '徒', k: 'p',
@@ -1004,13 +1004,13 @@
     { id: 'hh_t2', who: 'demon', path: ['hehuan'], rank: 0, sp: '宗門任務', g: '令', k: 'o',
       tx: '宗門派你去偷一部正道的陰陽秘典。',
       L: { t: '推說正在閉關', d: -4, x: 8 },
-      R: { t: '領命前往', fight: true, rand: [
+      R: { t: '領命前往', fight: true, foe: 'weak', rand: [
         { p: 0.5, x: 20, s: 15, d: 6, m: '你把秘典帶回宗門，宗主大喜。' },
         { p: 0.5, d: -8, l: -3, m: '你被正道修士撞破，帶傷逃了回來。' }] } },
     { id: 'hh_t2_k', who: 'demon', path: ['hehuan'], rank: 1, sp: '陰陽秘典', g: '典', k: 'o',
       tx: '你看上了正道的一部陰陽秘典，派去的人都空手而回。',
       L: { t: '專心閉關', d: -4, x: 8 },
-      R: { t: '親自走一趟', fight: true, rand: [
+      R: { t: '親自走一趟', fight: true, foe: 'weak', rand: [
         { p: 0.5, x: 20, s: 15, d: 6, m: '你親手把秘典帶回宗門，滿門上下對你更加敬畏。' },
         { p: 0.5, d: -8, l: -3, m: '你被正道修士撞破，帶傷逃了回來。' }] } },
     { id: 'hh_d1', who: 'demon', path: ['hehuan'], cond: 'dfull', w: 20, rare: true, sp: '洞府', g: '修', k: 's',

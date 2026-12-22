@@ -13,7 +13,8 @@
  * 物品（最多同時持有三件）：
  *  - 天機鏡：看得出確定效果的升降；一世最多得到兩次。
  *  - 菩提珠：九條善緣的回報；道心下降減輕一級；衝關失敗時替你擋下並破境；可捏碎直接晉升；撐三個境界；可帶入輪迴；入魔即碎。
- *  - 太阿劍：築基後第一次打鬥賭局獲勝、或金丹後對垂死老修說「信」而得；打鬥更常見、勝算七成五、勝利收穫 ×1.5；
+ *  - 太阿劍：築基後第一次打鬥賭局獲勝、或金丹後對垂死老修說「信」而得；打鬥更常見、勝算多兩成五、勝利收穫 ×1.5；
+ *  - 打鬥賭局：對手有實力（同境界的初期／中期／後期／大圓滿），勝算＝你這個境界的修為 − 對手 + 50（％），最低 5%；
  *    被奪走就拿不回來；轉世帶不走，但會成為前世暗線裡的那柄劍，來世可在鑄劍坊重新取回。
  *  - 持有物品越多，物品類事件越少（CFG.itemW）；身上沒有寶物時，「強索異寶」的事件大幅減少。
  *
@@ -66,7 +67,19 @@
     mirrorMax: 2,                 // 天機鏡一世最多得到幾次
     itemP: 0.5,                   // 寶物事件真的拿到寶物的機率（卡面與預覽都不透露，選了才知道）
     itemRepeat: 2,                // 同一張取得寶物的事件，一個境界裡最多出現幾次
-    taie: { p: 0.75, amp: 1.5, w: 1.6 },   // 太阿劍：打鬥賭局勝算、勝利收穫倍率、打鬥事件的權重倍率
+    taie: { bonus: 0.25, amp: 1.5, w: 1.6 },   // 太阿劍：打鬥賭局勝算加多少、勝利收穫倍率、打鬥事件的權重倍率
+    // 打鬥賭局的對手：同境界的哪個階段（數字是換算成修為的實力）；各類對手出現各階段的機率
+    fight: {
+      stage: { 初期: 30, 中期: 50, 後期: 70, 大圓滿: 90 },
+      tier: {
+        weak: [['初期', 0.4], ['中期', 0.6]],
+        mid: [['中期', 0.6], ['後期', 0.4]],
+        strong: [['後期', 0.6], ['大圓滿', 0.4]],
+        boss: [['大圓滿', 1]],
+      },
+      min: 0.05,
+      demonUp: 0.7,               // 魔修遇到的對手，有這個機率再強一個階段（正道追殺魔修，派出來的人更強）
+    },
     bodhi: { dur: 3, karma: 3 },  // 菩提珠撐幾個境界；第幾次善緣回報才給（前幾次給靈藥、丹藥、功法）
     hh: {
       lv: { 1: { x: 28 }, 2: { x: 14, d: -6 }, 3: { x: -15, d: -15 } },  // 赴約後升到該級時的效果
@@ -127,8 +140,8 @@
     },
     taie: {
       name: '太阿劍', g: '劍', dur: 0,
-      tip: '持有時，你會更常捲入打鬥；打鬥碰運氣的勝算從五成升到七成五，贏了的收穫多五成。',
-      desc: '上古名劍太阿。持有時，你會更常捲入打鬥；打鬥碰運氣的勝算從五成提高到七成五，打鬥贏了的收穫多五成。一世只能得到一次，被人奪走就再也拿不回來。轉世帶不走，但它會成為前世暗線裡的那柄劍，來世在鑄劍坊認出它，就能重新取回。入魔也帶得走。',
+      tip: '持有時，你會更常捲入打鬥；打鬥的勝算多兩成五，贏了的收穫多五成。',
+      desc: '上古名劍太阿。持有時，你會更常捲入打鬥；打鬥的勝算多兩成五（對上同境界中期的對手，修為七成五以上必勝），打鬥贏了的收穫多五成。一世只能得到一次，被人奪走就再也拿不回來。轉世帶不走，但它會成為前世暗線裡的那柄劍，來世在鑄劍坊認出它，就能重新取回。入魔也帶得走。',
     },
   };
   const heldIds = st => Object.keys(st.items || {}).filter(id => ITEMS[id]);
@@ -276,7 +289,7 @@
 
   function newGame(life) {
     return norm({
-      v: 1, life: life || 1, realm: 0, top: 0,
+      v: 1, life: life || 1, name: null, realm: 0, top: 0,
       xiu: 0, dao: CFG.startDao, stone: CFG.startStone, mo: 0,
       pool: cap(0), years: 0, escrow: {},
       cards: 0, rc: 0, falls: 0, used: {}, sched: [], recent: [], hist: [],
@@ -294,6 +307,7 @@
     st.hh = st.hh || { lv: 0, dec: 0, closed: false, sched: st.top >= 1, furnace: false, joined: false, done: false };
     st.ties = st.ties || {};
     if (st.karma == null) st.karma = 0;   // 這一世已經得到幾次善緣回報
+    if (st.name != null) st.name = cleanName(st.name) || '無名';   // 舊存檔或被改過的存檔，名號也只留純文字
     st.rseen = st.rseen || {};
     st.flags = st.flags || {};             // 這一世發生過、會影響之後事件的事（例：收服了聖女）             // 各境界裡，取得寶物的事件各出現過幾次
     if (st.duoUsed == null) st.duoUsed = false;
@@ -428,7 +442,13 @@
   const gainsMirror = e => (e.L && e.L.gain === 'mirror') || (e.R && e.R.gain === 'mirror');
   const isGainEv = e => !!((e.L && (e.L.gain || e.L.taie)) || (e.R && (e.R.gain || e.R.taie)));
   const isChance = e => !!(e.once || e.rare || e.item || e.bodhi || (e.L && e.L.taie));   // 機緣：只出現一次的、高階寶物、物品類
+  // 合歡的邀約：這條線已經結束（收服了仙子、入了合歡宗、斷了念頭、奪舍）就不該再來
+  const hhDead = (st, id) => { const e = BY[id], H = st.hh || {}; if (!e || !e.hh) return false;
+    if (e.hh === 'meet') return !!(H.done || H.closed || H.joined || !H.lv || st.duo);
+    if (e.hh === 'first') return !!(H.done || H.closed || H.lv || st.duo);
+    return false; };
   function draw(st, rng) {
+    st.sched = st.sched.filter(s => !hhDead(st, s.id));
     const D = st.dark;
     if (D && D.ok && D.step < DARK.length && st.realm >= DARK[D.step].realm && st.cards >= D.next) return { t: 'dark', n: D.step };
     const i = st.sched.findIndex(s => s.at <= st.cards && has(s.id));
@@ -483,6 +503,7 @@
     return rand.length - 1;
   }
 
+  const pickW = (list, rng) => { let x = rng(); for (const [v, w] of list) { if ((x -= w) <= 0) return v; } return list[list.length - 1][0]; };
   function advance(st, rng) {
     norm(st);
     if (st.cur && st.cur.t === 'ev' && !has(st.cur.id)) st.cur = null;   // 舊存檔的事件已被移除
@@ -490,6 +511,11 @@
     if (!st.cur) st.cur = st.q.length ? st.q.shift() : (st.end ? { t: 'end', kind: st.end.kind } : draw(st, rng));
     const c = st.cur;
     if (c.t === 'ev' && c.hi == null) c.hi = BY[c.id] && BY[c.id].rare && rng() < CFG.rareP ? 2 : 0;
+    if (c.t === 'ev' && !c.foe && BY[c.id]) {
+      c.foe = {};
+      const ST = Object.keys(CFG.fight.stage), dem = isDemon(st);
+      for (const s of ['L', 'R']) { const o = BY[c.id][s]; if (o && o.fight && o.rand) { const up = dem && rng() < CFG.fight.demonUp ? 1 : 0; c.foe[s] = ST[Math.min(ST.length - 1, ST.indexOf(pickW(CFG.fight.tier[o.foe || 'mid'], rng)) + up)]; } }
+    }
     if (!c.roll && (c.t === 'ev' || c.t === 'bt' || c.t === 'trib')) {
       c.roll = {};   // 結果先決定並存檔，避免重新整理就換結果
       for (const s of ['L', 'R']) { const ch = choiceOf(st, s); if (ch && ch.rand) c.roll[s] = pickIdx(ch.rand, rng()); }
@@ -506,6 +532,11 @@
     2: '修為仍在增長，只是醒來時，你發現自己越來越想念那種滋味。',
     3: '這一次你沒能守住精元，修為倒退，心神也被掏空了大半。',
   };
+  // 打鬥勝算：你在這個境界的修為和對手的實力相比；太阿劍在手再加兩成五
+  function fightP(st, stage) {
+    const F = CFG.fight, base = Math.max(F.min, Math.min(1, (st.xiu - F.stage[stage] + 50) / 100));
+    return Math.round(Math.min(1, base + (st.items && st.items.taie ? CFG.taie.bonus : 0)) * 100) / 100;
+  }
   const withOdds = (o, p) => Object.assign({}, o, { rand: [Object.assign({}, o.rand[0], { p }), Object.assign({}, o.rand[1], { p: 1 - p })] });
   function optFor(st, e, side) {
     let o = e[side];
@@ -517,10 +548,11 @@
     if (o.odds === 'big') o = withOdds(o, Math.max(CFG.hh.minP, Math.min(1, st.dao / 100)));
     if (o.odds === 'coup') { const [a, b, c] = CFG.hh.coup; o = withOdds(o, Math.min(c, a + b * (st.hh.lv || 0))); }
     if (o.exam) o = Object.assign(withOdds(o, examP(st, o.rand[0].promote)), { noLuck: true });
-    if (o.fight && o.rand && st.items.taie) {
-      const amp = v => (v > 0 ? v * CFG.taie.amp : v || 0);
-      const [g, b] = o.rand;
-      o = Object.assign({}, o, { rand: [Object.assign({}, g, { p: CFG.taie.p, x: amp(g.x), d: amp(g.d), s: amp(g.s) }), Object.assign({}, b, { p: 1 - CFG.taie.p })] });
+    if (o.fight && o.rand && o.rand.length === 2) {
+      const stage = (st.cur && st.cur.id === e.id && st.cur.foe && st.cur.foe[side]) || '中期', p = fightP(st, stage);
+      let [g, b] = o.rand;
+      if (st.items.taie) { const amp = v => (v > 0 ? v * CFG.taie.amp : v || 0); g = Object.assign({}, g, { x: amp(g.x), d: amp(g.d), s: amp(g.s) }); }
+      o = Object.assign({}, o, { odds: 'fight', foe: stage, rand: [Object.assign({}, g, { p }), Object.assign({}, b, { p: 1 - p })] });
     }
     return o;
   }
@@ -585,8 +617,8 @@
     const v = { t: fmt(ch.t, st), cost: !!c, lock: !!c && st.stone < c, dots: dots(st, ch, ev), dirs: null, notes: [] };
     // 不需要天機鏡也看得到的提示
     if (ch.exam) v.notes.push(`考核：成敗取決於你在宗門的威望`);
-    if (ch.odds && ch.rand) v.notes.push(`成功機率約 ${pct(ch.rand[0].p)}`);
-    if (ch.fight && ch.rand && st.items.taie) v.notes.push('太阿劍在手：勝算七成五');
+    if (ch.odds === 'fight') v.notes.push(`對手：${REALMS[st.realm]}${ch.foe}｜勝算約 ${pct(ch.rand[0].p)}` + (st.items.taie ? '（含太阿劍 +25%）' : ''));
+    else if (ch.odds && ch.rand) v.notes.push(`成功機率約 ${pct(ch.rand[0].p)}`);
     if (ch.join) v.notes.push(...(isDemon(st) ? ['成為合歡宗聖子'] : sectish(st) ? ['叛出宗門，墮入魔道', '成為合歡宗聖子'] : ['墮入魔道', '成為合歡宗聖子']));
     if (ch.end === 'ding') v.notes.push('從此淪為鼎爐，這一世就此結束');
     if (!seers(st).length) return v;
@@ -752,7 +784,7 @@
     if (fx.dropFurnace) { st.hh.furnace = false; F(st, 'hh:drop'); }
     if (fx.join) joinHehuan(st);
     if (fx.coup) { st.role.rank = 1; F(st, 'hh:lord'); st.roleFx = { t: '合歡宗主', bad: true }; }
-    if (fx.next) st.q.unshift({ t: 'ev', id: fx.next });
+    if (fx.next) st.q.push({ t: 'ev', id: fx.next });               // 先交代這次的結果，再接下一張
     if (fx.end) st.endNow = fx.end;
   }
 
@@ -774,7 +806,7 @@
         }
       } else {
         H.dec = 0; H.lv = Math.min(3, (H.lv || 0) + 1); F(st, 'hh:yes');
-        if (H.lv >= 3) st.q.unshift({ t: 'ev', id: 'hh_big' });   // 下一張必定是大合歡
+        if (H.lv >= 3) st.q.push({ t: 'ev', id: 'hh_big' });      // 這次相會的結果說完，下一張就是大合歡
       }
       return;
     }
@@ -1136,6 +1168,19 @@
 
   // ── 成就 ── test(st, f)：st 為目前狀態，f 為這次選擇發生的事（Set）；secret 為未解鎖時顯示的提示
   const KIND = ['c_loan', 'c_pig', 'c_girl', 'c_youth', 'c_orphan', 'c_dog', 'c_weak', 'c_phoenix', 'c_talis'];
+  // 名號是玩家輸入的任意字串，只當純文字：拿掉空白、控制字元、零寬與文字方向控制字元，最多 8 個字；
+  // 顯示時一律用 textContent，不放進 innerHTML、屬性或網址
+  function cleanName(n) {
+    if (n == null || typeof n === 'object') return '';
+    const s = String(n).normalize('NFC').replace(/[\s\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '');
+    return Array.from(s).slice(0, 8).join('');
+  }
+  function epitaph(st) {
+    if (!st.end) return null;
+    const e = st.end, dem = e.dem != null ? e.dem : isDemon(st);
+    const end = e.kind === 'up' ? (dem ? '天魔飛昇' : '飛昇成仙') : e.kind === 'qi' ? '走火入魔' : e.kind === 'ding' ? '淪為鼎爐' : e.kind === 'jie' ? '兵解' : '坐化';
+    return { life: st.life, name: cleanName(st.name) || '無名', end, realm: dem ? DEMON_TITLE[e.realm] : REALMS[e.realm] + '期', years: e.years, duo: !!e.duo };
+  }
   const ended = (st, kind) => !!(st.end && st.end.kind === kind);
   const ACH_CATS = ['境界', '身分', '正魔', '合歡', '結局', '道心', '物品', '因果', '輪迴'];
   const HUNT = '有些路，一旦走了就回不了頭。', NEXT = '飛昇之後，或許還有下一段緣。', MO = '心術不正的人，突破時或許會聽見某個聲音。';
@@ -1216,7 +1261,7 @@
 
   const API = { REALMS, CFG, ITEMS, RANKS, DEMON_TITLE, ACH, ACH_CATS, cap, grant, per, perOf, cardsOf, lifeCap, setData, newGame, rebirth, advance, view, choose,
     choiceOf, optFor, evOf, effOf, outcomes, bars, dots, bag, memo, roleName, realmName, titleOf, isDemon, achCheck, fmt, examP, carryOf, stepDown,
-    canUseBodhi, useBodhi, canGain, tribN,
+    canUseBodhi, useBodhi, canGain, tribN, fightP, epitaph, cleanName,
     devSet, devGain, devAscend, devDemon, devOrtho, devHehuan, devDuo };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.XX = API;
