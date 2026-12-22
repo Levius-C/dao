@@ -148,7 +148,7 @@ const allText = st => [st.cur, ...st.q].filter(c => c && c.t === 'msg').map(c =>
 
 // ── 新增 2、3：道號 ──
 {
-  ok(X.TITLES.length === 34 && X.TITLES.filter(t => t.r === 1).length === 15 && X.TITLES.filter(t => t.r === 2).length === 11 && X.TITLES.filter(t => t.r === 3).length === 8, '34 個道號：藍 15、紫 11、金 8');
+  ok(X.TITLES.length === 38 && X.TITLES.filter(t => t.r === 1).length === 15 && X.TITLES.filter(t => t.r === 2).length === 13 && X.TITLES.filter(t => t.r === 3).length === 10, '38 個道號（v1.0.3 加了輪迴一脈四個）：藍 15、紫 13、金 10');
   ok(X.TBY.tingyu.name === '聽雨真人' && X.TBY.fulong.name === '伏龍真人', '改名：聽雨真人、伏龍真人');
   // 化神第 2～4 張卡出現，不耗壽命
   const st = fresh({ realm: 3, top: 3, pool: 1000, xiu: 100, dao: 100, stone: 60 }, SECT); st.name = '陸淵';
