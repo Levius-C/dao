@@ -222,9 +222,12 @@ const fresh = (patch) => { const st = X.newGame(1); st.q = []; Object.assign(st,
   put(st, 'hh_m1'); X.choose(st, 'R', r); flush(st);
   ok(st.cur.t === 'ev' && st.cur.id === 'hh_big', '升到三級，下一張必定是大合歡');
   st.dao = 10;
-  ok(Math.abs(X.choiceOf(st, 'R').rand[0].p - 0.3) < 1e-9, '反客為主機率＝道心％，最低三成');
+  ok(Math.abs(X.choiceOf(st, 'R').rand[0].p - 0.4) < 1e-9, '反客為主機率＝道心％（最低三成）再加一成：道心 10 時四成');
   st.dao = 64;
-  ok(Math.abs(X.choiceOf(st, 'R').rand[0].p - 0.64) < 1e-9, '道心 64 時成功率 64%');
+  ok(Math.abs(X.choiceOf(st, 'R').rand[0].p - 0.74) < 1e-9, '道心 64 時成功率 74%');
+  st.dao = 95;
+  ok(Math.abs(X.choiceOf(st, 'R').rand[0].p - 1) < 1e-9, '道心 95 時成功率最多十成');
+  st.dao = 64;
   const sL = JSON.parse(JSON.stringify(st)); X.choose(sL, 'L', r); flush(sL);
   ok(sL.end && sL.end.kind === 'ding', '沉淪其中：結局「鼎爐」');
   st.cur.roll = { R: 0 }; X.choose(st, 'R', r); flush(st);

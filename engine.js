@@ -28,7 +28,7 @@
  *
  * 合歡：築基期必定遇到一次合歡宗仙子；赴約後有了「合歡」等級，金丹起每個境界至少遇到等級次的合歡事件。
  *  - 赴約讓等級升一級（1：修為大增、2：修為增加但道心微損、3：修為道心一起倒退），連續謝絕兩次降一級。
- *  - 升到 3 級，下一張必定是「大合歡」：沉淪即結局「鼎爐」；反客為主的成功率為道心％（至少三成）。
+ *  - 升到 3 級，下一張必定是「大合歡」：沉淪即結局「鼎爐」；反客為主的成功率為道心％（至少三成）再加一成，最多十成（v2.0.5）。
  *  - 收服之後可選擇加入合歡宗（成為聖子；正派會因此叛出宗門、成為魔修）；煉虛時可試著取代宗主。
  *
  * 奪舍：渡劫失敗（天劫中道心歸零或壽元耗盡）時可以奪舍，回到元嬰重修；物品、身分全失，見過的事件不再出現，
@@ -106,7 +106,8 @@
     bodhi: { dur: 3, karma: 3 },  // 菩提珠撐幾個境界；第幾次善緣回報才給（前幾次給靈藥、丹藥、功法）
     hh: {
       lv: { 1: { x: 28 }, 2: { x: 14, d: -6 }, 3: { x: -15, d: -15 } },  // 赴約後升到該級時的效果
-      minP: 0.3,                  // 大合歡：反客為主的最低成功率
+      minP: 0.3,                  // 大合歡：反客為主的最低成功率（加成之前）
+      bonus: 0.1,                 // 大合歡：在道心％（最低三成）之外再加的成功率，最多十成（v2.0.5，使用者 12/23）
       coup: [0.35, 0.1, 0.85],    // 取代合歡宗主：基礎、每級合歡加成、上限
       sageUp: 0.3,                // 聖子雙修後合歡升一級的機率
       furnace: 1.5,               // 收了鼎爐之後，事件帶來的修為 × 1.5
@@ -951,7 +952,7 @@
     if (o.ifItem && heldN(st) > 0) o = Object.assign({}, o, o.ifItem);
     if (e.hh === 'first' && side === 'R') o = Object.assign({}, o, CFG.hh.lv[1], { m: HH_MSG[1] });
     if (e.hh === 'meet' && side === 'R') { const nl = Math.min(3, (st.hh.lv || 0) + 1); o = Object.assign({}, o, CFG.hh.lv[nl], { m: HH_MSG[nl] }); }
-    if (o.odds === 'big') o = withOdds(o, Math.max(CFG.hh.minP, Math.min(1, st.dao / 100)));
+    if (o.odds === 'big') o = withOdds(o, Math.min(1, Math.max(CFG.hh.minP, st.dao / 100) + CFG.hh.bonus));
     if (o.odds === 'coup') { const [a, b, c] = CFG.hh.coup; o = withOdds(o, Math.min(c, a + b * (st.hh.lv || 0))); }
     if (o.exam) o = Object.assign(withOdds(o, examP(st, o.rand[0].promote)), { noLuck: true });
     if (o.fight && o.rand && o.rand.length === 2) {
