@@ -184,20 +184,61 @@ const MOFO = { k: 'demon', path: 'fo', s: 'fo', hunted: true, traitor: false, ra
   X.devGain(st, 'bodhi', r);
   const res = X.useBodhi(st, r);
   ok(res.ok && res.facts.includes('fanyin') && st.q.some(c => c.sp === '梵音') && X.achCheck(st, res.facts).includes('fanyin'), '捏碎菩提珠破境：聽見梵音');
+  const fy = [st.cur, ...st.q].find(c => c && c.sp === '梵音');
+  ok(res.facts.includes('unlock:fo') && /問道的岔路口會多一條通往佛門的路/.test(fy.tx), '梵音的當下就解鎖佛門，說明卡寫著下一世起多一條通往佛門的路');
   X.devAscend(st, r);
-  ok(st.end.unl && st.end.unl.includes('fo') && /佛門的傳承，回到了推演之中。/.test(X.view(Object.assign(st, { cur: { t: 'end' } })).tx), '這一世聽見過梵音：結局多一句佛門的傳承回來了');
+  ok(!/傳承，回到了推演之中/.test(X.view(Object.assign(st, { cur: { t: 'end' } })).tx) && !st.facts.includes('unlock:fo'), '結局不再列解鎖的宗門，也不會再解鎖一次');
+  const fo2 = at({ realm: 1 }, SECT('wd'), X.mkWorld([], { sects: { fo: 1 } }, 2)); X.devGain(fo2, 'bodhi', r);
+  const r2 = X.useBodhi(fo2, r), fy2 = [fo2.cur, ...fo2.q].find(c => c && c.sp === '梵音');
+  ok(r2.facts.includes('fanyin') && !r2.facts.includes('unlock:fo') && !/岔路口/.test(fy2.tx), '佛門已經解鎖：照樣聽見梵音，但不再說解鎖');
   const g = at({ realm: 2, xiu: 100, dao: 100 }, SECT('wd')); g.items.bodhi = { d: 2 }; g.q = [{ t: 'bt' }]; g.cur = null; X.advance(g, r); g.cur.roll = { R: 1 };
   const gr = X.choose(g, 'R', r);
   ok(gr.facts.includes('bodhi:guard') && gr.facts.includes('fanyin'), '衝關失敗被菩提珠擋下而破境：也聽見梵音');
-  const tz = at({ realm: 8 }, SECT('wd')); tz.title = { id: 'taiezun', inh: false };
+  // 劍閣：帶著太阿劍飛昇（不必是太阿劍尊）
+  const tz = at({ realm: 8 }, SECT('wd')); X.devGain(tz, 'taie', r);
   X.devAscend(tz, r);
-  ok(JSON.stringify(tz.end.unl) === '["jian"]' && tz.facts.includes('unlock:jian'), '帶著太阿劍尊飛昇：劍閣的傳承回來了');
-  const tz2 = at({ realm: 8 }, SECT('wd'), X.mkWorld([], { sects: { jian: 1 } }, 2)); tz2.title = { id: 'taiezun', inh: false };
-  X.devAscend(tz2, r);
-  ok(!tz2.end.unl, '已經解鎖的宗門不再提');
-  const ty = at({ realm: 8 }, SECT('wd')); ty.title = { id: 'tianyan', inh: false }; X.devAscend(ty, r);
-  const wz = at({ realm: 8 }, SECT('wd')); wz.title = { id: 'wuzun', inh: false }; X.devAscend(wz, r);
-  ok(ty.end.unl.join() === 'tianji' && wz.end.unl.join() === 'zhifa', '天衍道君解鎖天機門、無名天尊解鎖執法殿');
+  const tq = [tz.cur, ...tz.q].map(c => c && (c.sp || c.t));
+  ok(tz.facts.includes('unlock:jian') && tq.indexOf('太阿劍') >= 0 && tq.indexOf('太阿劍') < tq.indexOf('人間遺念'), '帶著太阿劍飛昇：飛昇的當下（人間遺念之前）出現劍閣的說明卡');
+  const tz0 = at({ realm: 8 }, SECT('wd')); tz0.title = { id: 'taiezun', inh: false }; X.devAscend(tz0, r);
+  ok(!tz0.facts.includes('unlock:jian'), '只有太阿劍尊的道號、身上沒有太阿劍：不解鎖');
+  const tz2 = at({ realm: 8 }, SECT('wd'), X.mkWorld([], { sects: { jian: 1 } }, 2)); X.devGain(tz2, 'taie', r); X.devAscend(tz2, r);
+  ok(!tz2.facts.includes('unlock:jian') && ![tz2.cur, ...tz2.q].some(c => c && c.sp === '太阿劍'), '劍閣已經解鎖：不再提');
+  const tz3 = at({ realm: 5 }, SECT('wd')); X.devGain(tz3, 'taie', r); tz3.pool = 1; tz3.q = []; tz3.cur = null; X.advance(tz3, r);
+  let gd = 0; while (!tz3.end && gd++ < 300) { const v = X.view(tz3); X.choose(tz3, v.L.lock ? 'R' : 'L', r); tz3.pool = Math.min(tz3.pool, 1); }
+  ok(tz3.end && tz3.end.kind !== 'up' && !tz3.facts.includes('unlock:jian'), '帶著太阿劍但沒有飛昇：不解鎖');
+  // 天機門：天機鏡第一次因為衝關失敗而碎
+  const mk = (d, wd) => { const m = at({ realm: 2, xiu: 100, dao: 100 }, SECT('wd', 2), wd); m.items.mirror = { d }; m.got.mirror = 1; m.q = [{ t: 'bt' }]; m.cur = null; X.advance(m, r); m.cur.roll = { L: 0, R: 1 }; return m; };
+  const m1 = mk(1), mr = X.choose(m1, 'R', r), mq = [m1.cur, ...m1.q].map(c => c && c.sp);
+  ok(mr.facts.includes('break:mirror') && mr.facts.includes('unlock:tianji') && mq.indexOf('碎鏡') > mq.indexOf('天機鏡'), '衝關失敗、天機鏡碎了：當下出現天機門的說明卡（在鏡子碎掉那張之後）');
+  const m2 = mk(2), mr2 = X.choose(m2, 'R', r);
+  ok(!mr2.facts.includes('unlock:tianji') && m2.items.mirror.d === 1, '衝關失敗只裂一道、沒碎：不解鎖');
+  const m3 = mk(1, X.mkWorld([], { sects: { tianji: 1 } }, 2)), mr3 = X.choose(m3, 'R', r);
+  ok(mr3.facts.includes('break:mirror') && !mr3.facts.includes('unlock:tianji'), '天機門已經解鎖：鏡子照樣碎，不再提');
+  const m4 = at({ realm: 3, stone: 80 }, SECT('wd', 2)); m4.items.mirror = { d: 1 }; m4.got.mirror = 1;
+  const gamble = E.find(e => !e.who && !e.req && !e.sect && !e.r && e.R && e.R.rand && e.R.rand.length === 2 && !e.R.fight && !e.R.fate && !e.R.cost && !e.R.lose).id;
+  m4.q = [{ t: 'ev', id: gamble }]; m4.cur = null; X.advance(m4, r); m4.cur.roll = { R: 1 }; const mr4 = X.choose(m4, 'R', r);
+  ok(mr4.facts.includes('break:mirror') && !mr4.facts.includes('unlock:tianji'), '鏡子因為一般的賭輸而碎：不算');
+  const m5 = at({ realm: 3 }, SECT('wd', 2)); m5.items.mirror = { d: 3 }; m5.got.mirror = 1; X.devSet(m5, { dao: 0 }, r);
+  ok(!m5.items.mirror && !(m5.facts || []).includes('unlock:tianji'), '道心破碎跌境、鏡子一起碎（不是衝關失敗）：不算');
+  const m6 = at({ realm: 2, xiu: 100, dao: 100 }, SECT('wd', 2)); m6.items.mirror = { d: 3 }; m6.got.mirror = 1;
+  m6.cur = { t: 'bt', roll: { L: 0, R: 1 } }; m6.dao = 15;   // 衝關失敗扣的道心讓它歸零
+  const mr6 = X.choose(m6, 'R', r);
+  ok(m6.realm === 1 && mr6.facts.includes('break:mirror') && mr6.facts.includes('unlock:tianji'), '衝關失敗讓道心破碎、跌境時鏡子一起碎：也算衝關失敗碎的');
+  // 執法殿：第一次升上長老前一級（問道宗的執事、劍閣的執劍使、天機門的司命執事）
+  for (const sid of ['wd', 'jian', 'tianji']) {
+    const z = at({ realm: 2, cards: 40 }, SECT(sid, 2), X.mkWorld([], { sects: { jian: 1, tianji: 1 } }, 2)); z.q = [{ t: 'ev', id: 's_p3', roll: { L: 0, R: 0 } }]; z.cur = null; X.advance(z, r);
+    const zr = X.choose(z, 'R', r), zc = [z.cur, ...z.q].find(c => c && c.sp === '執法');
+    ok(z.role.rank === 3 && zr.facts.includes('unlock:zhifa') && zc && zc.tx.includes(X.SECTS[sid].ranks[3]) && zc.tx.includes('小宗小派都有人執法，更何況一方天地'), `${X.SECTS[sid].name}升任${X.SECTS[sid].ranks[3]}：當下出現執法殿的說明卡`);
+  }
+  const z2 = at({ realm: 2, cards: 40 }, SECT('wd', 1)); z2.q = [{ t: 'ev', id: 's_p2', roll: { L: 0, R: 0 } }]; z2.cur = null; X.advance(z2, r);
+  ok(!X.choose(z2, 'R', r).facts.includes('unlock:zhifa'), '升到真傳弟子還不算');
+  const z3 = at({ realm: 2, cards: 40 }, SECT('wd', 2), X.mkWorld([], { sects: { zhifa: 1 } }, 2)); z3.q = [{ t: 'ev', id: 's_p3', roll: { L: 0, R: 0 } }]; z3.cur = null; X.advance(z3, r);
+  ok(!X.choose(z3, 'R', r).facts.includes('unlock:zhifa'), '執法殿已經解鎖：不再提');
+  const z4 = at({ realm: 2, cards: 40 }, SECT('wd', 2)); z4.q = [{ t: 'ev', id: 's_p3', roll: { L: 0, R: 0 } }]; z4.cur = null; X.advance(z4, r); X.choose(z4, 'R', r);
+  z4.role.rank = 2; z4.q = [{ t: 'ev', id: 's_p3', roll: { L: 0, R: 0 } }]; z4.cur = null; X.advance(z4, r);
+  ok(!X.choose(z4, 'R', r).facts.includes('unlock:zhifa'), '同一世再升一次執事：不重複解鎖');
+  // 舊進度：位列長老也解鎖執法殿
+  ok(X.retroSects([], ['elder']).join() === 'zhifa' && X.retroSects(['wuzun'], []).join() === 'zhifa' && X.retroSects(['taiezun', 'tianyan'], ['elder', 'bodhi']).join() === 'jian,tianji,zhifa,fo', '舊進度：位列長老解鎖執法殿；原本的金色道號、菩提珠照舊');
   const dead = at({ realm: 8 }, SECT('wd')); dead.title = { id: 'taiezun', inh: false }; dead.pool = 0; dead.q = []; dead.cur = { t: 'ev', id: 'g_pill' };
   ok(true, '（坐化不解鎖由 finish 的 kind 判斷）');
 }

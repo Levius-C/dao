@@ -14,11 +14,11 @@ const r = rngOf(2001);
 const T = X.TBY;
 const GOLD0 = X.TITLES.filter(t => t.r === 3 && !t.fo).map(t => t.id);      // 部署前就有的金色道號
 const MINOR0 = X.TITLES.filter(t => t.r < 3 && !t.fo).map(t => t.id);       // 部署前就有的藍、紫道號
-const IACH = ['mirror', 'bodhi', 'bodhiuse', 'bodhiguard', 'taie'];        // 跟物品有關、會被舊進度換算看到的成就
+const IACH = ['mirror', 'bodhi', 'bodhiuse', 'bodhiguard', 'taie', 'elder'];   // 跟物品有關、會被舊進度換算看到的成就（v2.0.2 加上位列長老）
 const subset = (arr, mask) => arr.filter((_, i) => mask & (1 << i));
 const obj = ks => Object.fromEntries(ks.map(k => [k, 1]));
 const expSects = (ids, achs) => X.SECT_IDS.filter(k => (k === 'jian' && ids.includes('taiezun')) || (k === 'tianji' && ids.includes('tianyan'))
-  || (k === 'zhifa' && ids.includes('wuzun')) || (k === 'fo' && achs.some(a => a === 'bodhi' || a === 'bodhiuse' || a === 'bodhiguard')));
+  || (k === 'zhifa' && (ids.includes('wuzun') || achs.includes('elder'))) || (k === 'fo' && achs.some(a => a === 'bodhi' || a === 'bodhiuse' || a === 'bodhiguard')));
 const expTier = (ids, life, end) => {
   if (life < 2 || end) return null;
   let zc = 0, mc = 0, zg = 0, mg = 0;
@@ -41,7 +41,7 @@ ok(GOLD0.length === 10 && GOLD0.every(id => !T[id].fo), `部署前的金色道�
   const flag = (cond, msg) => { if (!cond) { bad++; why.add(msg); } };
   for (let gm = 0; gm < 1024; gm++) {
     const G = subset(GOLD0, gm);
-    for (let im = 0; im < 32; im++) {
+    for (let im = 0; im < 64; im++) {
       const A = subset(IACH, im), want = expSects(G, A), got = X.retroSects(G, A);
       flag(JSON.stringify(X.SECT_IDS.filter(k => got.includes(k))) === JSON.stringify(want) && got.length === want.length, '換算出的宗門不對');
       const W = { sects: obj(got) };
@@ -77,7 +77,7 @@ ok(GOLD0.length === 10 && GOLD0.every(id => !T[id].fo), `部署前的金色道�
       if (!good) { badCards++; why.add(`開場／問道卡不對：${G.join(',') || '無'} ${A.join(',')}`); }
     }
   }
-  ok(n === 32768 && bad === 0, `1024 種金色道號 × 32 種物品成就：舊進度換算、天缺、十卷、大結局之後都對（${n} 組，錯 ${bad}）${bad ? '：' + [...why].slice(0, 3).join('；') : ''}`);
+  ok(n === 65536 && bad === 0, `1024 種金色道號 × 64 種成就組合（物品與位列長老）：舊進度換算、天缺、十卷、大結局之後都對（${n} 組，錯 ${bad}）${bad ? '：' + [...why].slice(0, 3).join('；') : ''}`);
   ok(minorBad === 0, `加上藍紫道號，天缺照樣算對（錯 ${minorBad}）`);
   ok(cards === 2048 && badCards === 0, `2048 個新的一世：開場、殘卷數、問道卡都對（錯 ${badCards}）${badCards ? '：' + [...why].slice(0, 3).join('；') : ''}`);
   // 只解鎖佛門（使用者回報的情形）：每一世的問道卡都是佛門與問道宗二選一
@@ -90,13 +90,14 @@ ok(GOLD0.length === 10 && GOLD0.every(id => !T[id].fo), `部署前的金色道�
 }
 
 // ── 2. 每一種金色道號組合各玩一整世 ──
-const stats = { lives: 0, wen: 0, fo: 0, quit: 0, back: 0, backNo: 0, defect: 0, rejoin: 0, expel: 0, demon: 0, mofo: 0, hh: 0, duo: 0, up: 0, fanyin: 0, carry: 0, carryLeft: 0,
+const stats = { unl: {}, lives: 0, wen: 0, fo: 0, quit: 0, back: 0, backNo: 0, defect: 0, rejoin: 0, expel: 0, demon: 0, mofo: 0, hh: 0, duo: 0, up: 0, fanyin: 0, carry: 0, carryLeft: 0,
   gain: { mirror: 0, bodhi: 0, taie: 0 }, lose: {}, brk: {}, fix: 0 };
 function play(st, rng, opt) {
   opt = opt || {};
   const errs = [], note = m => { if (errs.length < 4) errs.push(m); };
   const hasWen = !!(st.wd && st.wd.sects.length && !st.wdStarted);
   let S0 = hasWen ? null : X.sectId(st), steps = 0, lastLeave = null, returns = 0, rejoins = 0, offers = 0;
+  const unl = new Set(), sects0 = new Set((st.wd && st.wd.sects) || []);
   for (;;) {
     if (++steps > 5000) { note('一世走不完'); break; }
     const c = st.cur;
@@ -109,6 +110,11 @@ function play(st, rng, opt) {
     if (X.canUseBodhi(st) && rng() < (opt.crush || 0.02)) {
       const res = X.useBodhi(st, rng);
       if (res.ok && res.facts.includes('fanyin')) stats.fanyin++;
+      for (const f of (res.ok && res.facts) || []) if (f.startsWith('unlock:')) {
+        const k = f.slice(7);
+        if (k !== 'fo' || unl.has(k) || sects0.has(k)) note(`捏碎菩提珠時解鎖不對 ${k}`);
+        unl.add(k); stats.unl[k] = (stats.unl[k] || 0) + 1;
+      }
       continue;
     }
     if (c.t === 'ev' && c.id === 'r_back') {
@@ -118,11 +124,29 @@ function play(st, rng, opt) {
     }
     let side = rng() < 0.5 ? 'L' : 'R';
     if (c.t === 'sp' && c.k === 'wen' && opt.prefer && c.o.includes(opt.prefer)) side = c.o[0] === opt.prefer ? 'L' : 'R';
+    if (opt.loyal && c.t === 'ev') {   // 留在宗門：考核都去考，不選會離開宗門、入魔的那邊
+      const e = E.find(x => x.id === c.id);
+      if (/^s_p\d$/.test(c.id)) side = 'R';
+      else if (e && e[side] && (e[side].leave || e[side].path)) side = side === 'L' ? 'R' : 'L';
+    }
+    if (opt.loyal && c.t === 'bt' && v.L && /血/.test(v.L.t || '')) side = 'R';
     if (v[side] && v[side].lock) side = side === 'L' ? 'R' : 'L';
+    if (c.t === 'ev' && c.id === 'q_accident' && st.realm < 1) note('煉氣期遇到切磋失手');
+    const pre = { mirror: !!st.items.mirror, taie: !!st.items.taie, rank: st.role.k === 'sect' ? st.role.rank : -1 };
     let res;
     try { res = X.choose(st, side, rng); } catch (e) { note(`選擇出錯 ${c.t}:${c.id || c.k || ''} ${e.message}`); break; }
     if (!res || res.ok === false) { note(`選不了 ${c.t}:${c.id || c.k || ''}`); break; }
     for (const f of res.facts || []) {
+      if (f.startsWith('unlock:')) {
+        const k = f.slice(7), fs = res.facts;
+        if (unl.has(k) || sects0.has(k)) note(`重複解鎖 ${k}`);
+        unl.add(k); stats.unl[k] = (stats.unl[k] || 0) + 1;
+        const right = k === 'jian' ? fs.includes('end:up') && pre.taie
+          : k === 'tianji' ? c.t === 'bt' && fs.includes('bt:fail') && pre.mirror && fs.includes('break:mirror')
+          : k === 'zhifa' ? fs.includes('rank:3') || fs.includes('rank:4') || fs.includes('rank:5')
+          : k === 'fo' ? fs.includes('fanyin') : false;
+        if (!right) note(`不該解鎖卻解鎖了 ${k}（${c.t}:${c.id || c.k || ''}）`);
+      }
       if (f === 'quit' || f === 'defect' || f === 'expel') { lastLeave = f; stats[f]++; }
       if (f === 'return') { returns++; stats.back++; if (lastLeave !== 'quit') note('不是正式離宗卻回到宗門'); }
       if (f === 'rejoin') { rejoins++; stats.rejoin++; if (lastLeave !== 'defect') note('不是叛逃卻隨同門回宗'); }
@@ -130,7 +154,7 @@ function play(st, rng, opt) {
       if (f.startsWith('lose:')) stats.lose[f.slice(5)] = (stats.lose[f.slice(5)] || 0) + 1;
       if (f.startsWith('break:')) stats.brk[f.slice(6)] = (stats.brk[f.slice(6)] || 0) + 1;
       if (f.startsWith('fix:')) stats.fix++;
-      if (f === 'fanyin') stats.fanyin++;
+      if (f === 'fanyin') { stats.fanyin++; if (!res.facts.includes('unlock:fo') && !sects0.has('fo') && !unl.has('fo')) note('聽見梵音卻沒有解鎖佛門'); }
       if (f === 'duo') stats.duo++;
     }
     if (c.t === 'sp' && c.k === 'wen') { S0 = c.o[side === 'L' ? 0 : 1]; stats.wen++; if (S0 === 'fo') stats.fo++; }
@@ -168,7 +192,7 @@ function play(st, rng, opt) {
   let bad = 0;
   const why = [];
   for (let gm = 0; gm < 1024; gm++) {
-    const G = subset(GOLD0, gm), A = subset(IACH, Math.floor(rr() * 32));
+    const G = subset(GOLD0, gm), A = subset(IACH, Math.floor(rr() * 64));
     const known = G.concat(MINOR0.filter(() => rr() < 0.25)), sects = X.retroSects(known, A);
     const life = 2 + (gm % 6);
     const st = X.newGame(life);
@@ -195,8 +219,20 @@ function play(st, rng, opt) {
     if (errs.length) { bad2++; if (why.length < 10) why.push(`宗門 #${i} ${errs.join('、')}`); }
   }
   ok(bad2 === 0, `各宗門 300 世整局玩完都沒有問題${bad2 ? '：' + why.slice(-4).join('；') : ''}`);
+  // 世界還沒解鎖任何宗門、留在宗門的玩家：四種解鎖都會在對的時候發生
+  const rl = rngOf(31337);
+  let bad3 = 0;
+  for (let i = 0; i < 600; i++) {
+    const st = newLife(2 + (i % 4), [], [], rl);
+    if (i % 3 === 0) { st.items.mirror = { d: 1 }; st.got.mirror = 1; }   // 帶著快碎的天機鏡，比較常在衝關失敗時碎掉
+    const errs = play(st, rl, { loyal: true, crush: 0.05 });
+    if (errs.length) { bad3++; if (why.length < 14) why.push(`留在宗門 #${i} ${errs.join('、')}`); }
+  }
+  ok(bad3 === 0, `沒有任何宗門解鎖的世界、留在宗門的 600 世整局玩完都沒有問題${bad3 ? '：' + why.slice(-4).join('；') : ''}`);
   ok(stats.wen > 500 && stats.fo > 100 && stats.quit > 10 && stats.back > 3 && stats.defect > 10 && stats.demon > 50 && stats.mofo > 3,
     `整局測試確實走過各條路（問道 ${stats.wen}、佛門 ${stats.fo}、請辭 ${stats.quit}、回宗 ${stats.back}、叛逃 ${stats.defect}、入魔 ${stats.demon}、魔佛 ${stats.mofo}）`);
+  ok((stats.unl.jian || 0) >= 10 && (stats.unl.tianji || 0) >= 3 && (stats.unl.zhifa || 0) >= 50 && (stats.unl.fo || 0) >= 20,
+    `整局測試裡四種解鎖都發生過，而且都在該解鎖的時候（劍閣 ${stats.unl.jian || 0}、天機門 ${stats.unl.tianji || 0}、執法殿 ${stats.unl.zhifa || 0}、佛門 ${stats.unl.fo || 0}）`);
   ok(stats.gain.mirror > 50 && stats.gain.taie > 50 && stats.gain.bodhi > 5 && (stats.brk.mirror || 0) > 10 && (stats.brk.bodhi || 0) > 3 && (stats.lose.mirror || 0) > 3,
     `整局測試確實拿到、弄壞、失去過物品（得到 鏡${stats.gain.mirror}／珠${stats.gain.bodhi}／劍${stats.gain.taie}；碎 鏡${stats.brk.mirror || 0}／珠${stats.brk.bodhi || 0}；失去 鏡${stats.lose.mirror || 0}／珠${stats.lose.bodhi || 0}／劍${stats.lose.taie || 0}）`);
 }

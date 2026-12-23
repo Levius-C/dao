@@ -51,8 +51,9 @@
  * 世界（v2.0.0）：每一世都是玄微世界本源的一次推演，起點都是問道宗。跨世的世界狀態由畫面那端保存，開局時放進 st.wd（mkWorld）：
  *  - 天缺：只看點亮的正道、魔道道號（散修不算）。正派多是正盛、魔派多是魔盛、一樣多是均勢；魔派金色比正派金色多就是失控。
  *    第二世起，開場第一張改成玄微真人依天缺說的話；魔盛、失控時正魔對立事件提早一個境界、權重加倍；正盛時心魔權重加倍，另有兩張心魔事件。
- *  - 宗門：開局只有問道宗與合歡宗。帶著天衍道君／無名天尊／太阿劍尊飛昇，下一世解鎖天機門／執法殿／劍閣；
- *    用菩提珠晉升一個境界時聽見梵音，下一世解鎖佛門。有宗門解鎖時，開場之後出現問道卡，從問道宗與已解鎖的宗門挑兩個。
+ *  - 宗門：開局只有問道宗與合歡宗。v2.0.2 起：帶著太阿劍飛昇解鎖劍閣；天機鏡第一次因為衝關失敗而碎解鎖天機門；
+ *    第一次升上長老前一級的職位（問道宗的執事）解鎖執法殿；用菩提珠晉升一個境界時聽見梵音解鎖佛門。解鎖的當下出現說明卡，
+ *    下一世起才會出現。有宗門解鎖時，開場之後出現問道卡，從問道宗與已解鎖的宗門挑兩個。
  *    各宗職位名稱、掌門稱呼、師父不同（SECTS），共用的宗門事件用 {宗}{掌}{律}{職:n} 換字；佛門沒有職位，不遇到看職位的事件。
  *  - 佛門：金丹起境界改稱舍利、法相、顯聖、涅槃、彼岸、寂滅；結丹時魔念夠重可以凝成血舍利，成為魔佛（算魔修），之後不再改變。
  *  - 殘卷：正魔金色道號各一卷，共十卷。十卷齊了，下一世開頭出現終局選擇：現在就補天，或這一世飛昇時決定（沒入魔是補天、以魔飛昇是撕天）。
@@ -163,18 +164,18 @@
   const ITEMS = {
     mirror: {
       name: '天機鏡', g: '鏡', dur: 3, reveal: true, fragile: true, onBad: 1, fateBreak: true,
-      tip: '拖動卡片時，圓點會變成箭頭，看得出屬性是升是降。碰運氣的事它照不透：賭輸了鏡子會裂一道，逆天之舉賭輸更會當場碎裂。',
-      desc: '持有時，確定會發生的效果顯示升降箭頭；碰運氣的選項照不透，標成吉凶未定。耐久三道：碰運氣賭輸裂一道，「直面心魔」「強行推演天機」這類逆天之舉賭輸當場碎裂，鬥法餘波、每一重天劫也各裂一道，裂滿三道就碎；道心破碎、跌落境界時一起碎掉。受損之後可能遇到煉器師，花靈石修好如新。可能被蒙面人或上門強索的人搶走，也能賣給黑市掮客；奪舍時留在舊的肉身裡。古董攤、雲遊老道、古修遺骸都可能有，拿到的是真是假選了才知道；一世最多得到兩次。入魔也帶得走；轉世帶不走，也不能當成留給後人的信物。',
+      tip: '拖動卡片時，確定會發生的效果會顯示升降箭頭；碰運氣的選項它照不透，標成吉凶未定。',
+      desc: '拖動卡片時，確定會發生的效果會顯示升降箭頭（▲升、▼降）；碰運氣的選項照不透，標成吉凶未定。',
     },
     bodhi: {
       name: '菩提珠', g: '珠', dur: 3, life: true,
-      tip: '持有時，事件讓道心下降的幅度都減輕一級；衝關失敗時，它會替你擋下並讓你破境。點它可以捏碎，直接晉升下一個境界。用它破境時，你會聽見梵音。',
-      desc: '一串溫潤的菩提珠。持有時，所有事件讓道心下降的幅度都減輕一級。衝關失敗時，它會替你擋下反噬、讓你順勢破境，然後化為齏粉；也可以在這裡捏碎它，直接晉升下一個境界。用它晉升一個境界時，你會聽見梵音：從下一世起，佛門會出現在入門的岔路口。最多陪你走過三個境界（跌境後重返也算一個），無法修補。善緣得到第三次回報起，謝禮裡才可能夾著它；一世只能得到一次，魔修拿不到。身懷寶物的消息走漏時，可能被人強索奪走；奪舍時留在舊的肉身裡。轉世時會跟著你；入魔（血祭、加入合歡宗、凝成血舍利）就會碎裂。',
+      tip: '持有時，事件讓道心下降的幅度減輕一級；衝關失敗時，它會替你擋下並讓你破境。也可以點它捏碎，直接晉升下一個境界。',
+      desc: '持有時，事件讓道心下降的幅度減輕一級。衝關失敗時，它會替你擋下反噬、讓你順勢破境，然後化為齏粉。也可以在這裡捏碎它，直接晉升下一個境界。',
     },
     taie: {
       name: '太阿劍', g: '劍', dur: 0,
-      tip: '持有時，你會更常捲入打鬥；打鬥的勝算多兩成五，贏了的收穫多五成。',
-      desc: '上古名劍太阿。持有時，你會更常捲入打鬥；打鬥的勝算多兩成五（對上同境界中期的對手，修為七成五以上必勝），打鬥贏了的收穫多五成。築基之後第一次打鬥賭局獲勝就會得到（第一次就輸了，這條路就斷了）；或在金丹、元嬰期對垂死的老修士說「信」，只有一半機率真的拿到。一世只能得到一次，被人強索奪走就再也拿不回來；奪舍時留在舊的肉身裡。入魔也帶得走。轉世帶不走，但飛昇時帶著它，它就是前世暗線裡的那柄劍：來世在鑄劍坊認出它，就能重新取回。',
+      tip: '持有時，你會更常捲入打鬥；打鬥的勝算多兩成五，打贏的收穫多五成。',
+      desc: '持有時，你會更常捲入打鬥；打鬥的勝算多兩成五，打贏的收穫多五成。',
     },
   };
   const heldIds = st => Object.keys(st.items || {}).filter(id => ITEMS[id]);
@@ -300,7 +301,8 @@
     gezhu: '閣主令', menzhu: '門主令', dianzhu: '殿主令' };
   const VERB = { sect: '供', rogue: '埋', demon: '沉', cult: '留', hehuan: '藏' };
 
-  // ── 宗門（v2.0.0）── 問道宗是每一世推演的起點；其餘宗門要解鎖之後才會出現在問道卡（by：帶著這個道號飛昇就解鎖）
+  // ── 宗門（v2.0.0）── 問道宗是每一世推演的起點；其餘宗門要解鎖之後才會出現在問道卡（解鎖方式見 unlockSect）
+  //   by：v2.0.0 時「帶著這個道號飛昇」解鎖；現在只用在舊進度換算（更新前點亮過就直接解鎖）
   //   head 掌門的稱呼、law 管刑罰的地方、ranks 職位（佛門沒有職位）、shifu 師父、pick 問道卡上的說明、tok 掌門信物
   const SECTS = {
     wd: { name: '問道宗', head: '掌門', law: '執法堂', ranks: ['外門弟子', '內門弟子', '真傳弟子', '執事', '長老', '掌門'], shifu: SHIFU, pick: '循序漸進，從外門弟子做起', tok: 'zhangmen' },
@@ -545,6 +547,7 @@
     const ranked = R.k === 'sect' && !!sectDef(st).ranks;   // 佛門沒有職位
     if (o.promote != null && ranked && o.promote > R.rank) {
       R.rank = o.promote; F(st, 'rank:' + R.rank); st.roleFx = { t: rankName(st, R.rank), bad: false };
+      if (R.rank >= 3) unlockSect(st, 'zhifa');   // 第一次得到執法的身分（問道宗的執事）：執法殿
     }
     if (o.demote && ranked && R.rank > 0) {
       R.rank -= 1; F(st, 'demote'); st.roleFx = { t: '降為' + rankName(st, R.rank), bad: true };
@@ -666,6 +669,14 @@
     st.sched = st.sched.filter(x => x.sp !== 'title');
     F(st, 'title:' + id);
   }
+  // 佛門的人選了輪迴一脈的道號（接上前世道果時）：離開佛門。佛門弟子、正佛成為散修；魔佛成為散魔，照樣被追殺。不算請辭，沒有回去的口信
+  function leaveFo(st, say) {
+    const dem = isDemon(st);
+    st.role = dem ? { k: 'demon', path: 'lone', rank: 0, traitor: !!st.role.traitor, hunted: true } : { k: 'rogue', rank: 0, traitor: false, hunted: false };
+    F(st, 'fo:leave');
+    st.roleFx = { t: dem ? '散魔' : '散修', bad: dem };
+    say('離開佛門', '佛', dem ? 'fo_blood' : 'fo_shifu', dem ? '前世的魔性壓過了佛性。你離開了佛門，從此是個散魔。' : '前世的道果與佛門的清規容不下彼此。你拜別慧覺大師，離開了佛門，從此是個散修。');
+  }
   // 金色道號：帶著指定的道號、還在同一個陣營，而且這一世還沒用掉那唯一的一次機會，才進化得了
   const canEvolve = (st, gid) => { const G = TBY[gid]; return !!G && !!st.title && G.from === st.title.id && campFits(st, G) && !st.flags['evo:' + gid]; };
   // 一張事件可能讓哪些道號進化（選項或結果裡的 evolve）
@@ -730,11 +741,13 @@
     if (st.wd.sects.length) st.q.push({ t: 'sp', k: 'wen' });
   }
   // 部署 v2.0.0 之前的進度：點亮過天衍道君、無名天尊、太阿劍尊，對應的宗門直接解鎖；拿過菩提珠（得到、捏碎、擋下任一成就），佛門也直接解鎖
+  // v2.0.2：有「位列長老」成就的也解鎖執法殿（只有執事升得上長老，執事就是執法的身分）
   function retroSects(titleIds, achIds) {
     const t = new Set(titleIds || []), a = new Set(achIds || []);
     const out = SECT_IDS.filter(s => SECTS[s].by && t.has(SECTS[s].by));
+    if (a.has('elder') && !out.includes('zhifa')) out.push('zhifa');
     if (a.has('bodhi') || a.has('bodhiuse') || a.has('bodhiguard')) out.push('fo');
-    return out;
+    return SECT_IDS.filter(s => out.includes(s));
   }
   const moTier = st => !!(st.wd && (st.wd.tier === 'ms' || st.wd.tier === 'sk'));
   const zsTier = st => !!(st.wd && st.wd.tier === 'zs');
@@ -1121,7 +1134,6 @@
             : `天劫之下肉身盡毀。${who}沒有奪舍，就此兵解，轉入輪迴。修行 ${e.years} 年，歷經 ${e.cards} 件事。`;
           head = ['兵解', '解']; art = 'end_jie';
         } else { tx = `壽元耗盡。${who}在${e.fo && FO_REALM[e.realm] ? '「' + FO_REALM[e.realm] + '」之境' : dem ? DEMON_TITLE[e.realm] + '之境' : R + '期'}坐化，修行 ${e.years} 年，歷經 ${e.cards} 件事。`; head = ['坐化', '終']; art = 'end_age'; }
-        if (e.unl) tx += e.unl.map(s => `${SECTS[s].name}的傳承，回到了推演之中。`).join('');   // 這一世解鎖的宗門
         return { sp: head[0], g: head[1], k: 'x', a: art, tx, end: e.kind, L: opt('轉世重修'), R: opt('轉世重修') };
       }
     }
@@ -1147,6 +1159,7 @@
         if (id === 'never') return Object.assign(opt('此生不取道號'), { notes: ['這一世不會再問'] });
         const T = TBY[id];
         if (st.title && st.title.id === id) return Object.assign(opt(`保留「${T.name}」`), { notes: [`${RANK_T[T.r]}・${RANK_W[T.r]}`, '目前的道號'] });
+        if (T.leap && isFo(st)) return Object.assign(opt(`就叫「${T.name}」，離開佛門`), { notes: [`${RANK_T[T.r]}・${RANK_W[T.r]}`, dem ? '從此成為散魔' : '從此成為散修'] });
         return Object.assign(opt(`就叫「${T.name}」`), { notes: [`${RANK_T[T.r]}・${RANK_W[T.r]}`, (st.known || []).includes(id) ? '前世收集過' : '新的道號'] });
       };
       const head = c.lp ? '前世的道果一一歸位，修真界也想起了你前世的名號，為你擬了道號：' : c.fin ? '修真界又為你擬了道號，這一次總該選一個了：' : st.realm === 4 ? '踏入化神之後，你的名字開始在修真界流傳，眾人也為你擬了道號：'
@@ -1301,11 +1314,7 @@
     st.end = { kind, realm: st.realm, years: Math.round(st.years), cards: st.cards, duo: !!st.duo, dem: isDemon(st), waves: tribN(st), fo: isFo(st) || undefined };
     F(st, 'end:' + kind);
     if (kind === 'up' && st.duo) F(st, 'duo:up');
-    // 宗門的傳承回到推演之中：帶著天衍道君／無名天尊／太阿劍尊飛昇；這一世聽見過梵音（佛門）。下一世起才會出現
-    const unl = [];
-    if (kind === 'up' && st.title) for (const s of SECT_IDS) if (SECTS[s].by === st.title.id && !sectOn(st, s)) unl.push(s);
-    if (st.flags.fanyin && !sectOn(st, 'fo')) unl.push('fo');
-    if (unl.length) { st.end.unl = unl; for (const s of unl) F(st, 'unlock:' + s); }
+    if (kind === 'up' && st.items.taie) unlockSect(st, 'jian');   // 帶著太阿劍飛昇：劍閣（說明卡在人間遺念之前）
     // 大結局：十卷齊、選了「這一世飛昇時再決定」，而且這一世飛昇了（沒入魔是補天，以魔飛昇是撕天）
     if (kind === 'up' && st.endPend && !(st.wd && st.wd.over)) { st.end.fin = isDemon(st) ? 'sitian' : 'butian'; F(st, 'fin:' + st.end.fin); }
     if (kind === 'up') {
@@ -1328,7 +1337,23 @@
   function fanyin(st) {
     if (st.flags.fanyin) return;
     st.flags.fanyin = 1; F(st, 'fanyin');
-    st.q.push({ t: 'msg', sp: '梵音', g: '梵', k: 'x', a: 'fanyin', tx: '破境的那一刻，碎去的菩提珠化作點點金光。你聽見遠方傳來梵音，像是有人在很久以前替你誦過經。' });
+    const nu = unlockSect(st, 'fo', true);
+    st.q.push({ t: 'msg', sp: '梵音', g: '梵', k: 'x', a: 'fanyin', tx: '破境的那一刻，碎去的菩提珠化作點點金光。你聽見遠方傳來梵音，像是有人在很久以前替你誦過經。' + (nu ? UNLOCK_TAIL('佛門') : '') });
+  }
+  // ── 宗門解鎖（v2.0.2）：解鎖的當下出現說明卡，下一世起出現在問道卡；已經解鎖、或這一世已經解鎖過的不再提 ──
+  //   劍閣：帶著太阿劍飛昇　天機門：天機鏡第一次因為衝關失敗而碎　執法殿：第一次升上長老前一級的職位（問道宗的執事）　佛門：用菩提珠破境聽見梵音
+  const UNLOCK_TAIL = name => `這一切落進了推演之中：下一世起，問道的岔路口會多一條通往${name}的路。`;
+  const UNLOCK = {
+    jian: { sp: '太阿劍', g: '劍', a: 'unl_jian', tx: '你帶著太阿劍飛昇。劍鳴響徹九天，天下的劍修都聽見了。' },
+    tianji: { sp: '碎鏡', g: '鏡', a: 'unl_tianji', tx: '鏡子碎了，每一片碎片裡都還映著一角天機。' },
+    zhifa: { sp: '執法', g: '律', a: 'unl_zhifa', tx: '小宗小派都有人執法，更何況一方天地。升任{職:3}之後，你替{宗}立下的規矩，比你想的走得更遠。' },
+  };
+  function unlockSect(st, s, quiet) {
+    if (sectOn(st, s) || st.flags['unl:' + s]) return false;
+    st.flags['unl:' + s] = 1; F(st, 'unlock:' + s);
+    const U = UNLOCK[s];
+    if (U && !quiet) st.q.push({ t: 'msg', sp: U.sp, g: U.g, k: 'x', a: U.a, tx: fmt(U.tx, st) + UNLOCK_TAIL(SECTS[s].name) });
+    return true;
   }
 
   // 轉世：飛昇後的下一世帶著前世暗線；菩提珠可帶入輪迴
@@ -1575,10 +1600,12 @@
           rise(st, rng);
           fanyin(st);
         } else {
+          const hadM = !!st.items.mirror;
           apply(st, CFG.btFail); dl = -1;
           st.q.push({ t: 'msg', sp: '衝關失敗', g: '挫', k: 'x', a: 'btfail', tx: '靈力逆衝經脈，衝關失敗。修為與道心都受了損，還折了些壽元。' });
           badLuck(st, false);
           settle(st);
+          if (hadM && !st.items.mirror) unlockSect(st, 'tianji');   // 天機鏡因為衝關失敗而碎：天機門
         }
         break;
       }
@@ -1613,7 +1640,11 @@
           if (st.title && st.title.id === id) { st.tAsk = 2; say('道號', '號', 'x_title', `你還是用原本的道號「${TBY[id].name}」。`); }
           else if (id === 'defer') { st.tAsk = 1; say('道號', '號', 'x_title', '你笑著推辭了：「道號這種東西，等到了煉虛再說吧。」'); }
           else if (id === 'never') { st.tAsk = 2; say('道號', '號', 'x_title', '你還是推辭了。這一世，你就用自己的名字走下去。'); }
-          else { setTitle(st, id, false); say('道號', '號', 'x_title', `從此，修真界都稱你為「${TBY[id].name}」。`); }
+          else {
+            const out = TBY[id].leap && isFo(st);
+            setTitle(st, id, false); say('道號', '號', 'x_title', `從此，修真界都稱你為「${TBY[id].name}」。`);
+            if (out) leaveFo(st, say);
+          }
         } else if (c.k === 'will') {
           st.will = Object.assign({}, st.will);
           if (c.n === 0) st.will.place = c.o[i]; else { st.will.person = c.o[i]; st.will.token = c.tok; }
@@ -1796,6 +1827,24 @@
     if (has(id)) st.q.push({ t: 'ev', id });
     advance(st, rng);
   }
+  // 測試：宗門解鎖的三種情境（還沒解鎖的宗門才會出現說明卡）
+  //   jian 這一世帶著太阿劍直接飛昇；tianji 築基圓滿、天機鏡只剩一道，直接衝關必定失敗；zhifa 金丹真傳弟子，下一張是接任執事的考核（必過）
+  function devUnl(st, s, rng) {
+    if (s === 'jian') { devGain(st, 'taie', rng); devAscend(st, rng); return st; }
+    if (s === 'zhifa') {
+      const ns = devOrtho(st, rng);
+      ns.q.push({ t: 'ev', id: 's_p3', roll: { L: 0, R: 0 } });
+      return ns;
+    }
+    const ns = newGame(st.life);
+    Object.assign(ns, { realm: 1, top: 1, cards: 14, years: 70, pool: 120, xiu: 100, dao: 100, stone: 40, mo: 0, hist: [{ r: 1, rc: 14, cards: 14, years: 70 }] });
+    ns.role = { k: 'sect', rank: 1, traitor: false, hunted: false };
+    ns.items.mirror = { d: 1 }; ns.got.mirror = 1;
+    ns.hh.sched = true; ns.hh.closed = true;
+    ns.q = [{ t: 'msg', sp: '測試路線', g: '試', k: 'x', a: 'test', tx: '你築基圓滿，身上的天機鏡只剩一道。下一張衝關，往右直接衝關會失敗。' }, { t: 'bt', roll: { L: 0, R: 1 } }];
+    advance(ns, rng);
+    return ns;
+  }
   // 終局選擇卡
   function devFin(st, rng) {
     st.facts = [];
@@ -1919,7 +1968,7 @@
     canUseBodhi, useBodhi, canGain, tribN, fightP, epitaph, cleanName,
     TITLES, TBY, CAMP, RANK_T, RANK_W, titleInfo, callName, fullName, campOf, eligible, inheritCands, bondList, BOND, PLACE, KEEP,
     SECTS, SECT_IDS, FO_REALM, SCROLLS, OPEN, TIER_NAME, mkWorld, worldStart, sectId, isFo, rankName, rName, joinSect, retroSects, whoOk,
-    devSet, devGain, devAscend, devDemon, devOrtho, devHehuan, devDuo, devSp, devSect, devWen, devFo, devEvo, devEv, devFin, devFinUp };
+    devSet, devGain, devAscend, devDemon, devOrtho, devHehuan, devDuo, devSp, devSect, devWen, devFo, devEvo, devEv, devFin, devFinUp, devUnl };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.XX = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

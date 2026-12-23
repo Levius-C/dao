@@ -1312,7 +1312,7 @@ const M = {
   d_bang: 't:notice#kill', r_zhao: 'f:shizhe', z_kuitian: 't:mirror#shine', z_jianling: 't:sword', z_noname: 'p:stage',
   m_wanmo: 'f:jiaozhong', m_wuxiang: 'f:mengmian', s_xiaoyao: 'p:peak', s_league: 'f:sanxiu',
   // v2.0.0：問道、終局、梵音、血舍利、大結局；問道宗的正道大能；各宗專屬事件、佛門、心魔
-  x_wen: 'p:sect', x_fin: 'f:shifu', fanyin: 'p:temple', fo_blood: 'f:mofo', fo_shifu: 'f:seng', v_wd: 'f:daneng',
+  x_wen: 'p:sect', x_fin: 'f:shifu', fanyin: 'p:temple', unl_jian: 't:sword#planted', unl_tianji: 't:mirror#shard', unl_zhifa: 'f:zhifa', fo_blood: 'f:mofo', fo_shifu: 'f:seng', v_wd: 'f:daneng',
   fin_butian: 'p:peak', fin_sitian: 'p:rift', fin_epi: 't:stele', end_butian: 'p:peak', end_sitian: 'p:rift',
   jg_shi: 't:stele', jg_zhong: 't:sword#planted', jg_chen: 't:sword', jg_wen: 'f:edi',
   tj_star: 't:compass', tj_fu: 'f:shangren', tj_fan: 't:qian#xiong', tj_crack: 'p:rift',
