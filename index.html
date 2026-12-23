@@ -199,7 +199,7 @@ button{font:inherit}
 #role{margin-left:8px;font:700 15px/1.25 var(--song);letter-spacing:.06em;color:var(--gold)}
 #role.hunted{color:#ef7a64}
 #meta{font-size:14px;opacity:.72}
-#menuBtn{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--paper);cursor:pointer}
+#menuBtn{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(215,177,98,.55);border-radius:8px;background:var(--tile);color:var(--paper);cursor:pointer}
 #menuBtn:focus-visible{outline:2px solid var(--gold)}
 #menuBtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #info{flex:1;min-width:0}
@@ -225,7 +225,7 @@ button{font:inherit}
 <footer id="bot">
   <div id="info"><button id="who" type="button" hidden></button><div><span id="realm"></span><span id="role"></span></div><div id="meta"></div></div>
   <div id="bag"></div>
-  <button id="menuBtn" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button id="menuBtn" aria-label="選單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="nd"></span></button>
 </footer>
 
 <style>
@@ -249,7 +249,7 @@ button{font:inherit}
 .hero h2{margin:4px 0 0;font:900 30px/1.15 var(--song);letter-spacing:.06em}
 .hero p{margin:6px 0 0;font-size:15px;opacity:.72}
 .doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
-.door{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:120px;padding:14px 10px;border:1px solid rgba(215,177,98,.55);border-radius:8px;background:var(--tile);color:var(--paper);text-align:center;cursor:pointer;transition:transform .12s}
+.door{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:120px;padding:14px 10px;border:1px solid rgba(215,177,98,.55);border-radius:8px;background:var(--tile);color:var(--paper);text-align:center;cursor:pointer;transition:transform .12s}
 .door:active{transform:scale(.97)}
 .door i{margin-bottom:4px;color:var(--gold);font:900 30px/1 var(--song);font-style:normal}
 .door b{font:700 18px/1.2 var(--song)}
@@ -266,7 +266,7 @@ button{font:inherit}
 .dz p{margin:0;font-size:13px;line-height:1.5;opacity:.6}
 .danger{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border:1px solid rgba(232,118,98,.75);border-radius:8px;background:transparent;color:#f2a291;font-size:16px;cursor:pointer}
 .danger svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rules h3,.sec{margin:20px 0 6px;font:700 16px/1.2 var(--song);color:var(--gold);letter-spacing:.1em}
+.sec{margin:20px 0 6px;font:700 16px/1.2 var(--song);color:var(--gold);letter-spacing:.1em}
 .rules ul{margin:0;padding-left:1.1em;font-size:15.5px;line-height:1.7}
 .rules li+li{margin-top:4px}
 .rules li ul{margin-top:3px;padding-left:1.2em;list-style:circle}
@@ -284,7 +284,6 @@ button{font:inherit}
 .rec dd{margin:0}
 .rec ol{margin:0;padding-left:1.3em;font-size:15.5px;line-height:1.7}
 #achSum{margin:2px 0 0;font-size:15px;opacity:.75}
-#achList h3{margin:18px 0 8px;font:700 15px/1.2 var(--song);color:var(--gold);letter-spacing:.12em}
 /* 成就、道號、殘卷：兩欄並排 */
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ach{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:9px;border:1px solid rgba(242,233,214,.1);border-radius:8px}
@@ -295,7 +294,6 @@ button{font:inherit}
 .ach p{margin:2px 0 0;font-size:13px;line-height:1.45;opacity:.75}
 .ach:not(.on) b{opacity:.55}
 #titSum{margin:2px 0 0;font-size:15px;opacity:.75}
-#titList h3{margin:18px 0 8px;font:700 15px/1.2 var(--song);color:var(--gold);letter-spacing:.12em}
 .tit{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:9px;border:1px solid rgba(242,233,214,.1);border-radius:8px}
 .tit i{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:6px;border:1px solid rgba(242,233,214,.25);color:rgba(242,233,214,.35);font:900 16px/1 var(--song);font-style:normal}
 .tit.r1 i{border-color:rgba(143,192,232,.55)}
@@ -320,6 +318,37 @@ button{font:inherit}
 .scr.open{grid-column:1/-1}
 .scr.open p{display:block}
 .scr:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* 可收合的大分項：點標題開合；每次進頁面都從全部收合開始，不記開合 */
+.fold{border-top:1px solid rgba(242,233,214,.12)}
+.fold>summary{display:block;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.fs{position:relative;display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 2px;font:700 16px/1.2 var(--song);color:var(--gold);letter-spacing:.1em}
+.fs .fc{font:400 14px/1 var(--kai);letter-spacing:0;color:var(--paper);opacity:.6}
+.fs .chev{flex:none;margin-left:auto;width:18px;height:18px;fill:none;stroke:var(--paper);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.55;transition:transform .2s}
+.fold[open]>summary .chev{transform:rotate(180deg)}
+.fold>summary~:last-child{margin-bottom:16px}
+#achList,#titList{margin-top:12px}
+.rec .sub{margin:16px 0 6px;font:700 14px/1.2 var(--song);color:var(--gold);letter-spacing:.12em;opacity:.85}
+#recLives:not(:empty){margin-top:10px}
+/* 新得到、還沒看過的成就、道號、殘卷：硃砂紅的光點兩秒一次漸亮漸暗（門上的壓在框線右上角）；門的外框緩慢呼吸，新項目的外框四秒一次漸亮漸暗（框線最暗八成） */
+.nd{display:none;position:absolute;top:-5px;right:-5px;width:10px;height:10px;border-radius:50%;background:#ef6a55;pointer-events:none;animation:ndBlink 2s ease-in-out infinite}
+.nd,.fs::after{--gs:2.4px;--gb:8px}
+#menuBtn .nd{--gs:.8px;--gb:4px}
+@keyframes ndBlink{0%,100%{opacity:.8;box-shadow:0 0 1.6px .8px rgba(255,150,130,.5),0 0 calc(var(--gb) * .6) calc(var(--gs) * .5) rgba(239,106,85,.2)}50%{opacity:1;box-shadow:0 0 3.2px .8px rgba(255,150,130,1),0 0 var(--gb) var(--gs) rgba(239,106,85,.7)}}
+#menuBtn.nw .nd,.door.nw .nd{display:block}
+.fs::after{content:'';display:none;position:absolute;left:var(--dotx,7em);top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#ef6a55;pointer-events:none;animation:ndBlink 2s ease-in-out infinite}
+.fold.hasnew:not([open])>summary .fs::after{display:block}
+.fs .nwt{display:none}
+.fold.hasnew:not([open])>summary .nwt{display:block}
+.door.nw,.ach.nw,.tit.nw,.scr.nw{--gc:240,199,90;border-color:rgba(var(--gc),.8);animation:nwGlow 3s ease-in-out infinite}
+.tit.nw.r1{--gc:143,192,232}
+.tit.nw.r2{--gc:200,160,238}
+.ach.nw,.tit.nw,.scr.nw{animation:nwBlink 4s ease-in-out infinite}
+@keyframes nwBlink{0%,100%{border-color:rgba(var(--gc),.8);box-shadow:0 0 0 1px rgba(var(--gc),.2),0 0 1.6px rgba(var(--gc),.08)}50%{border-color:rgba(var(--gc),1);box-shadow:0 0 0 1px rgba(var(--gc),.85),0 0 9.6px rgba(var(--gc),.45)}}
+@keyframes nwGlow{0%,100%{box-shadow:0 0 0 1px rgba(var(--gc),.3),0 0 4px rgba(var(--gc),.12)}50%{box-shadow:0 0 0 1px rgba(var(--gc),.7),0 0 11px rgba(var(--gc),.32)}}
+@media (prefers-reduced-motion:reduce){.nd,.nw,.fs::after{animation:none!important}.nd,.fs::after{box-shadow:0 0 3.2px .8px rgba(255,150,130,.9),0 0 var(--gb) var(--gs) rgba(239,106,85,.5)}.door.nw,.ach.nw,.tit.nw,.scr.nw{box-shadow:0 0 0 1px rgba(var(--gc),.55),0 0 8px rgba(var(--gc),.22)}}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 #titClearBox[hidden]{display:none}
 #confirm{position:absolute;inset:0;z-index:5;display:none;place-items:center;padding:24px;background:rgba(6,7,8,.68)}
 #confirm.on{display:grid}
@@ -355,10 +384,10 @@ button{font:inherit}
     <div class="hero"><h2>修仙問道</h2><p id="mStatus"></p></div>
     <div class="doors">
       <button class="door" data-go="rules"><i>規</i><b>玩法說明</b><small>規則、身分與魔道</small></button>
-      <button class="door" data-go="ach"><i>成</i><b>成就</b><small id="achN"></small></button>
-      <button class="door" data-go="tit"><i>號</i><b>道號</b><small id="titN"></small></button>
+      <button class="door" data-go="ach"><i>成</i><b>成就</b><small id="achN"></small><span class="nd"><span class="vh">，有新的</span></span></button>
+      <button class="door" data-go="tit"><i>號</i><b>道號</b><small id="titN"></small><span class="nd"><span class="vh">，有新的</span></span></button>
       <button class="door" data-go="rec"><i>錄</i><b>修行紀錄</b><small id="recN"></small></button>
-      <button class="door" data-go="scr" id="scrDoor" hidden><i>卷</i><b>殘卷</b><small id="scrN"></small></button>
+      <button class="door" data-go="scr" id="scrDoor" hidden><i>卷</i><b>殘卷</b><small id="scrN"></small><span class="nd"><span class="vh">，有新的</span></span></button>
       <button class="door" data-go="dev" id="devDoor" hidden><i>試</i><b>測試捷徑</b><small>調整屬性、直達路線</small></button>
     </div>
     <div class="share"><span>把遊戲分享給朋友</span><button id="shareBtn" type="button">分享連結</button></div>
@@ -370,30 +399,34 @@ button{font:inherit}
 
   <section class="pg rules" data-page="rules">
     <div class="mh"><h2 class="ttl">玩法說明</h2><button class="mback" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>返回</button></div>
-    <h3>基本操作</h3>
+    <details class="fold" data-fold="rules:基本操作"><summary>基本操作</summary>
     <ul>
       <li>左右滑動卡片做決定。拖動時，圖示下方的圓點代表會牽動哪些屬性，大點代表影響大，但不會告訴你是增是減。</li>
       <li>碰運氣的選項一律成敗各半；打鬥的勝算看雙方的實力（見「打鬥」）。</li>
       <li>要花靈石的選項，靈石不夠時會被鎖住，只能選另一邊，歲月照樣流逝。</li>
     </ul>
-    <h3>境界與突破</h3>
+    </details>
+    <details class="fold" data-fold="rules:境界與突破"><summary>境界與突破</summary>
     <ul>
       <li>修為與道心同時圓滿才能突破。突破後道心回到七成，壽元上限翻倍，之後每張卡流逝的歲月也更長。每個境界新增的壽元撐二十五張卡（魔修二十張）。</li>
       <li>衝關時可以花靈石佈陣護法（必定成功），或直接閉關（八成成功）；失敗會損修為、道心與壽元。</li>
       <li>突破後修為通常歸零；宗門執事、長老、掌門一入新境就帶著兩成、三成、四成的修為，魔教教主帶三成，合歡宗聖子兩成半、宗主四成。</li>
       <li>道心歸零會跌回前一個境界，超出的壽元暫被收回，重返原境界時歸還；煉氣期道心歸零則走火入魔。</li>
     </ul>
-    <h3>壽元與機緣</h3>
+    </details>
+    <details class="fold" data-fold="rules:壽元與機緣"><summary>壽元與機緣</summary>
     <ul>
       <li>壽元耗盡即坐化。延壽或折壽的事件，在每個境界都佔壽命條相同的比例；元嬰之前，事件很少會折壽。</li>
       <li>事件裡的丹藥、靈藥、功法會隨境界提升品階，丹藥的名字也看你的身分。偶爾會遇到高兩階的機緣：卡片發光、標著「機緣」，收穫多五成以上。</li>
     </ul>
-    <h3>打鬥</h3>
+    </details>
+    <details class="fold" data-fold="rules:打鬥"><summary>打鬥</summary>
     <ul>
       <li>往右滑會看到對手的實力（同境界的初期、中期、後期或大圓滿）和你的勝算。</li>
       <li>對上中期的對手，勝算就等於你這個境界的修為；初期的對手多兩成，後期少兩成，大圓滿少四成，最低還有五分。太阿劍在手再多兩成五。</li>
     </ul>
-    <h3>宗門與身分</h3>
+    </details>
+    <details class="fold" data-fold="rules:宗門與身分"><summary>宗門與身分</summary>
     <ul>
       <li>你從外門弟子做起，可以一路升為內門弟子、真傳弟子、執事、長老，直到掌門；每次晉升都要通過考核。平時替宗門做事、守規矩，會累積看不見的威望，威望越高越容易通過（至少五成）。</li>
       <li>一世只會拜入一個宗門。魔修自己開宗立派、收服仙子後加入合歡宗，是魔道的路，不在此限。身分不同，遇到的事也不同。</li>
@@ -405,29 +438,34 @@ button{font:inherit}
         </ul>
       </li>
     </ul>
-    <h3>魔道與正道</h3>
+    </details>
+    <details class="fold" data-fold="rules:魔道與正道"><summary>魔道與正道</summary>
     <ul>
       <li>心術不正的人，突破時會聽見血祭的誘惑：血祭必定破境，但從此墮入魔道；還在宗門裡的會被逐出。拒絕誘惑、直接衝關，心底的陰冷會淡一些。</li>
       <li>走上魔道之後：道心化為魔念，作惡殺伐會滋長、心軟動搖會消退；遭正道通緝；每個境界的壽元只撐二十張卡，但每件事的影響也更大；元嬰起可以當散魔，或開宗立派與正道交戰；渡劫時要多扛兩重天劫。</li>
       <li>正道修士到了元嬰，會開始接到剿魔的任務。</li>
     </ul>
-    <h3>合歡</h3>
+    </details>
+    <details class="fold" data-fold="rules:合歡"><summary>合歡</summary>
     <ul>
       <li>築基期一定會遇到一位合歡宗仙子。婉拒，她就不會再來；赴約之後，往後每個境界都會遇到合歡的邀約。</li>
       <li>越陷越深，好處越少，到最後連修為都會倒退；連續拒絕兩次才能淡下來。陷到最深，就得面對「大合歡」：沉淪便成了別人的鼎爐，反客為主的機會等於你剩下的道心（至少三成）。收服仙子之後，還可以選擇加入合歡宗。</li>
     </ul>
-    <h3>名號與道號</h3>
+    </details>
+    <details class="fold" data-fold="rules:名號與道號"><summary>名號與道號</summary>
     <ul>
       <li>每一世聽完師父的話之後可以取名。名字會出現在畫面下方；追兵、榜單、天下大會這些場合，也會叫到你。</li>
       <li>化神之後，修真界會為你擬兩個道號讓你選。擬出來的道號看你的身分（宗門、散修、魔修）、一路上的作為、帶在身上的寶物，甚至你的名字。點畫面下方的名號，可以看道號的來歷。</li>
       <li>金色道號只能由特定的道號進化而來。一世只有一次機會：帶著那個道號第一次碰上進化的事，不論選哪邊、成敗，機會就用掉了。</li>
       <li>取得過的道號收在選單的「道號」裡，跨世保留。轉世之後，前人的道號可能出現在劇情裡，元嬰期也可能遇到前人的上古傳承。</li>
     </ul>
-    <h3>人間遺念</h3>
+    </details>
+    <details class="fold" data-fold="rules:人間遺念"><summary>人間遺念</summary>
     <ul>
       <li>結丹之後會替本命飛劍取名。渡劫之前要交代後事：劍留在哪裡、信物留給誰，選項都來自這一世去過的地方、結過緣的人。</li>
     </ul>
-    <h3>物品</h3>
+    </details>
+    <details class="fold" data-fold="rules:物品"><summary>物品</summary>
     <ul>
       <li>最多同時帶三件，放在右下角，點一下看用法。跟寶物有關的事件，選了才知道是真是假；身上的物品越多，越少遇到跟物品有關的事。</li>
       <li>有人上門強索時，交出寶物或打輸了，會隨機失去一件；身上沒有寶物時，很少有人上門。奪舍時，寶物全留在舊的肉身裡。</li>
@@ -458,11 +496,13 @@ button{font:inherit}
         </ul>
       </li>
     </ul>
-    <h3>天劫與奪舍</h3>
+    </details>
+    <details class="fold" data-fold="rules:天劫與奪舍"><summary>天劫與奪舍</summary>
     <ul>
       <li>渡劫圓滿後要扛三重天劫（魔修五重）。天劫中道心或壽元耗盡，肉身就會被毀。</li>
       <li>肉身被毀時可以奪舍一次：回到元嬰期重修，物品與身分全都留不住，見過的機緣不會再遇到；壽元固定、突破不會再失敗，但天劫多一重。</li>
     </ul>
+    </details>
     <div id="rulesMore"></div>
   </section>
 
@@ -490,14 +530,16 @@ button{font:inherit}
 
   <section class="pg rec" data-page="rec">
     <div class="mh"><h2 class="ttl">修行紀錄</h2><button class="mback" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>返回</button></div>
-    <h3 class="sec">這一世</h3>
-    <dl id="recNow"></dl>
-    <h3 class="sec">境界歷程</h3>
-    <ol id="recPath"></ol>
-    <div id="recPast"></div>
-    <div id="recLivesBox"><h3 class="sec">歷世</h3><ol id="recLives"></ol></div>
-    <h3 class="sec">歷來</h3>
-    <dl><dt>最高境界</dt><dd id="best"></dd></dl>
+    <details class="fold" data-fold="rec:now"><summary>今世<span class="fc" id="recNowN"></span></summary>
+      <dl id="recNow"></dl>
+      <h4 class="sub">境界歷程</h4>
+      <ol id="recPath"></ol>
+      <div id="recPast"></div>
+    </details>
+    <details class="fold" data-fold="rec:past"><summary>歷世<span class="fc" id="recLivesN"></span></summary>
+      <dl><dt>最高境界</dt><dd id="best"></dd></dl>
+      <ol id="recLives"></ol>
+    </details>
   </section>
 
   <section class="pg" data-page="dev">
@@ -639,6 +681,69 @@ button{font:inherit}
   const newLife = (s, ov) => { s.known = knownIds(); s.knownAt = 1; s.wd = Object.assign(X.mkWorld(s.known, world, s.life), ov || {}); return s; };
   const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; } };
 
+  // ── 介面狀態（只存在這台裝置，不上雲端）：新得到、還沒看過的成就（a）、道號（t）、殘卷（s） ──
+  // 只有在這台裝置上新得到的才算新；雲端合併進來的、舊存檔原有的都不算
+  const UIK = STORE + '-ui';
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const ui = (() => {
+    const u = { nw: { a: {}, t: {}, s: {} } };
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(UIK) || 'null'); } catch (e) {}
+    if (!o || typeof o !== 'object') return u;
+    const ok = { a: id => X.ACH.some(x => x.id === id), t: id => own(X.TBY, id), s: id => X.SCROLLS.some(S => S.id === id) };
+    if (o.nw && typeof o.nw === 'object') for (const g of ['a', 't', 's']) if (o.nw[g] && typeof o.nw[g] === 'object') for (const id of Object.keys(o.nw[g])) if (ok[g](id)) u.nw[g][id] = 1;
+    return u;
+  })();
+  const saveUi = () => { try { localStorage.setItem(UIK, JSON.stringify(ui)); } catch (e) {} };
+  // 選單鈕與主選單的門：還有沒看過的新項目就亮點，門再加外框的呼吸光。已經不在收集裡的（清除了、雲端那邊清掉了）順手拿掉
+  function updateDots() {
+    const nw = ui.nw, has = o => Object.keys(o).length > 0;
+    let ch = false;
+    for (const id of Object.keys(nw.a)) if (!own(ach, id)) { delete nw.a[id]; ch = true; }
+    for (const g of ['t', 's']) for (const id of Object.keys(nw[g])) if (!own(titles, id)) { delete nw[g][id]; ch = true; }
+    if (ch) saveUi();
+    const a = has(nw.a), t = has(nw.t), sc = has(nw.s);
+    menu.querySelector('[data-go="ach"]').classList.toggle('nw', a);
+    menu.querySelector('[data-go="tit"]').classList.toggle('nw', t);
+    $('scrDoor').classList.toggle('nw', sc);
+    $('menuBtn').classList.toggle('nw', a || t || sc);
+    $('menuBtn').setAttribute('aria-label', a || t || sc ? '選單，有新的收穫' : '選單');
+  }
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  // 大分項：點標題開合，不記開合，每次進頁面都從全部收合開始（新項目的點不會一進來就消失，點開分項才算看過）
+  // 標題列的內容包進 .fs 排成一行：名稱、數量、箭頭；提示點是 .fs 的 ::after，絕對定位在數字右邊，不推動標題（位置見 alignDots）
+  function foldInit(det) {
+    const sm = det.querySelector('summary');
+    let fs = sm.querySelector('.fs');
+    if (!fs) { fs = document.createElement('span'); fs.className = 'fs'; fs.append(...sm.childNodes); sm.append(fs); }
+    if (!fs.querySelector('.nwt')) { const v = document.createElement('span'); v.className = 'vh nwt'; v.textContent = '，有新的'; fs.append(v); }
+    if (!fs.querySelector('.chev')) { const c = document.createElementNS(SVGNS, 'svg'), p = document.createElementNS(SVGNS, 'path'); c.setAttribute('viewBox', '0 0 24 24'); c.setAttribute('class', 'chev'); c.setAttribute('aria-hidden', 'true'); p.setAttribute('d', 'm6 9 6 6 6-6'); c.append(p); fs.append(c); }
+    det.open = false;
+  }
+  function mkFold(key, title, count) {
+    const det = document.createElement('details'), sm = document.createElement('summary'), t = document.createElement('span');
+    det.className = 'fold'; det.dataset.fold = key;
+    t.textContent = title; sm.append(t);
+    if (count) { const c = document.createElement('span'); c.className = 'fc'; c.textContent = count; sm.append(c); }
+    det.append(sm); foldInit(det);
+    return det;
+  }
+  // 分項裡有新項目：分項開著就算看過了（格子這次還發光，下次進來就不亮）；收著就在數字右邊亮點，點開才算看過
+  // 成就、道號：紅點放在數字右邊 8px，而且各分項的點要上下對齊，所以量出最寬的那個數字，所有的點都排在它右邊
+  function alignDots(el) {
+    let x = 0;
+    el.querySelectorAll('details.fold .fs > .fc').forEach(f => { x = Math.max(x, f.offsetLeft + f.offsetWidth); });
+    if (x) el.style.setProperty('--dotx', (x + 8) + 'px');
+  }
+  function seenFold(det, g, ids) {
+    if (!ids.length) return;
+    const seen = () => { let ch = false; for (const id of ids) if (ui.nw[g][id]) { delete ui.nw[g][id]; ch = true; } det.classList.remove('hasnew'); if (ch) { saveUi(); updateDots(); } };
+    if (det.open) return seen();
+    det.classList.add('hasnew');
+    det.addEventListener('toggle', () => { if (det.open) seen(); });
+  }
+  menu.querySelectorAll('details.fold[data-fold]').forEach(foldInit);
+
   function start(data) {
     const s = data && data.st ? data : load();
     if (s && s.st && s.st.v === 1) { st = s.st; best = s.best || 0; }
@@ -734,6 +839,7 @@ button{font:inherit}
     $('scrDoor').hidden = !sg;
     $('scrN').textContent = `已得 ${sg} / ${X.SCROLLS.length}`;
     $('recN').textContent = `第 ${st.life} 世 · ${X.realmName(st)}`;
+    updateDots();
     $('meta').textContent = `第 ${st.life} 世 · 修行 ${Math.round(st.years)} 年` + (st.duo ? ' · 奪舍' : '') + (dev ? ` · 每張卡 ${Math.round(X.perOf(st))} 年 · 魔念 ${st.mo || 0} · 威望 ${Math.round(st.prestige || 0)}${st.hh && st.hh.lv ? ' · 合歡 ' + st.hh.lv : ''} · 殺罰 ${st.sha || 0} · 淡泊 ${st.dan || 0} · 天缺 ${st.wd && st.wd.tier ? X.TIER_NAME[st.wd.tier] : '—'}` : '');
     $('hint').textContent = st.cards < 3 && !st.end ? '← 左右滑動卡片 →' : '';
     $('n-x').textContent = Math.round(st.xiu);
@@ -1062,8 +1168,10 @@ button{font:inherit}
     if (name === 'scr') renderScr();
     if (name === 'rules') renderRules();
     if (name === 'dev') renderDev();
+    el.querySelectorAll('details.fold[open]').forEach(d => { d.open = false; });
     el.scrollTop = 0;
     slideIn(el);
+    if (name === 'ach' || name === 'tit') { alignDots(el); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (page === name) alignDots(el); }); }
     el.querySelector('.mback').focus({ preventScroll: true });
   }
   function backHome() {
@@ -1133,11 +1241,12 @@ button{font:inherit}
     });
     const m = X.memo(st);
     if (m.list.length) {
-      const h = document.createElement('h3'); h.className = 'sec'; h.textContent = '前世記憶'; past.append(h);
+      const h = document.createElement('h4'); h.className = 'sub'; h.textContent = '前世記憶'; past.append(h);
       const ul = document.createElement('ol'); m.list.forEach(x => { const li = document.createElement('li'); li.textContent = x.text; ul.append(li); }); past.append(ul);
     }
     const lv = $('recLives'); lv.textContent = '';
-    $('recLivesBox').style.display = lives.length ? '' : 'none';
+    $('recNowN').textContent = `第 ${st.life} 世`;
+    $('recLivesN').textContent = lives.length ? `${lives.length} 世` : '';
     lives.forEach(l => { const li = document.createElement('li'); li.textContent = `第 ${l.life} 世「${l.title ? (l.name === '無名' ? l.title : l.title + ' ' + l.name) : l.name}」：${l.end}・${l.realm}・修行 ${l.years} 年${l.duo ? '（奪舍之身）' : ''}`; lv.append(li); });
   }
   $('devTog').addEventListener('change', e => { dev = e.target.checked; document.body.classList.toggle('dev', dev); save(); render(false); });
@@ -1149,7 +1258,7 @@ button{font:inherit}
       st.name = nm || '無名';
       X.advance(st, Math.random); save(); closeMenu(); render(true); return;
     }
-    if (a === 'tall') { for (const t of X.TITLES) if (!(t.id in titles)) titles[t.id] = { life: st.life, at: Date.now(), inh: false }; save(); pushCloud(); closeMenu(); render(false); return; }
+    if (a === 'tall') { for (const t of X.TITLES) if (!(t.id in titles)) { titles[t.id] = { life: st.life, at: Date.now(), inh: false }; ui.nw.t[t.id] = 1; if (X.SCROLLS.some(S => S.id === t.id)) ui.nw.s[t.id] = 1; } saveUi(); save(); pushCloud(); closeMenu(); render(false); return; }
     // ── v2.0.0：宗門、佛門、天缺與終局 ──
     const go = () => { save(); closeMenu(); render(true); checkAch(st.facts || []); gotWorld(st.facts || []); };
     const fresh = (ov, life) => { const nm = st.name; st = newLife(X.newGame(life || Math.max(2, st.life)), ov); st.name = nm || null; X.advance(st, Math.random); go(); setTimeout(maybeAskName, 400); };
@@ -1227,12 +1336,13 @@ button{font:inherit}
       const id = f.startsWith('title:') ? f.slice(6) : '';
       if (!X.TBY[id] || id in titles) continue;
       titles[id] = { life: st.life, at: Date.now(), inh: !!(st.title && st.title.id === id && st.title.inh) };
+      ui.nw.t[id] = 1;
       popQ.push({ g: X.TBY[id].name[0], name: X.TBY[id].name, kind: '收集道號' }); n++;
       const S = X.SCROLLS.find(x => x.id === id);
-      if (S) popQ.push({ g: '卷', name: '卷・' + S.name, kind: '獲得殘卷' });
+      if (S) { ui.nw.s[id] = 1; popQ.push({ g: '卷', name: '卷・' + S.name, kind: '獲得殘卷' }); }
     }
     if (!n) return;
-    save(); pushCloud();
+    save(); pushCloud(); saveUi(); updateDots();
     if (!popping) nextPop();
   }
   function renderTit() {
@@ -1241,10 +1351,12 @@ button{font:inherit}
     list.textContent = '';
     $('titClearBox').hidden = !world.end;
     for (const c of ['z', 'm', 's']) {
-      const h = document.createElement('h3'), g = document.createElement('div'); h.textContent = X.CAMP[c]; g.className = 'g2'; list.append(h, g);
-      for (const t of X.TITLES.filter(x => x.camp === c).sort((a, b) => a.r - b.r)) {   // 依稀有度排，佛門道號一起排
+      const all = X.TITLES.filter(x => x.camp === c).sort((a, b) => a.r - b.r), fresh = all.filter(t => own(titles, t.id) && ui.nw.t[t.id]).map(t => t.id);   // 依稀有度排，佛門道號一起排
+      const det = mkFold('tit:' + c, X.CAMP[c], `${all.filter(t => own(titles, t.id)).length}/${all.length}`), g = document.createElement('div');
+      g.className = 'g2'; det.append(g); list.append(det);
+      for (const t of all) {
         const got = titles[t.id], row = document.createElement('div'), i = document.createElement('i'), box = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p');
-        row.className = 'tit r' + t.r + (got ? ' on' : '');
+        row.className = 'tit r' + t.r + (got ? ' on' : '') + (fresh.includes(t.id) ? ' nw' : '');
         i.textContent = got ? t.name[0] : '？';
         b.textContent = got ? t.name : '？？？';
         if (got) b.className = 'r' + t.r + 'c';
@@ -1253,6 +1365,7 @@ button{font:inherit}
         if (got) { const sm = document.createElement('small'); sm.textContent = `${X.RANK_T[t.r]}・${X.RANK_W[t.r]}・第 ${got.life} 世${got.inh ? '承自上古傳承' : '取得'}`; box.append(sm); }
         row.append(i, box); g.append(row);
       }
+      seenFold(det, 't', fresh);
     }
   }
   // 大結局之後：清除道號，回到遊戲的最開始（天缺的劇情重現）；成就與歷世保留
@@ -1265,7 +1378,7 @@ button{font:inherit}
     list.textContent = '';
     for (const S of X.SCROLLS) {
       const on = S.id in titles, T = X.TBY[S.id], b = document.createElement('button'), i = document.createElement('i'), box = document.createElement('div'), nm = document.createElement('b'), sm = document.createElement('small'), p = document.createElement('p');
-      b.type = 'button'; b.className = 'scr' + (on ? ' on' : '');
+      b.type = 'button'; b.className = 'scr' + (on ? ' on' : '') + (on && ui.nw.s[S.id] ? ' nw' : '');
       i.textContent = on ? S.name[0] : '？';
       nm.textContent = on ? '卷・' + S.name : '？？';
       sm.textContent = on ? `${X.CAMP[T.camp]}・${T.name}` : '尚未取得';
@@ -1274,10 +1387,11 @@ button{font:inherit}
       else b.disabled = true;
       b.append(i, box); list.append(b);
     }
+    if (Object.keys(ui.nw.s).length) { ui.nw.s = {}; saveUi(); updateDots(); }   // 殘卷一進來就都看得到，算看過了（這次還發光）
   }
   // 玩法說明：解鎖之後才出現的段落（第一世不提世界觀）
   function renderRules() {
-    const box = $('rulesMore'), add = (h, items) => { const t = document.createElement('h3'), ul = document.createElement('ul'); t.textContent = h; for (const x of items) { const li = document.createElement('li'); li.textContent = x; ul.append(li); } box.append(t, ul); };
+    const box = $('rulesMore'), add = (h, items) => { const det = mkFold('rules:' + h, h), ul = document.createElement('ul'); for (const x of items) { const li = document.createElement('li'); li.textContent = x; ul.append(li); } det.append(ul); box.append(det); };
     box.textContent = '';
     if (Object.keys(world.sects).length) add('問道與宗門', ['有宗門解鎖之後，每一世開場會出現「問道」：從問道宗和已解鎖的宗門挑兩個讓你選，不耗歲月。',
       '劍閣、天機門、執法殿的職位名稱和掌門的稱呼不同，晉升方式和問道宗一樣；每個宗門有自己的師父，也有幾件只在那裡發生的事。',
@@ -1306,8 +1420,8 @@ button{font:inherit}
   function checkAch(facts) {
     const fresh = X.achCheck(st, facts).filter(id => !(id in ach));
     if (!fresh.length) return;
-    for (const id of fresh) { ach[id] = Date.now(); popQ.push(X.ACH.find(a => a.id === id)); }
-    save(); pushCloud();
+    for (const id of fresh) { ach[id] = Date.now(); ui.nw.a[id] = 1; popQ.push(X.ACH.find(a => a.id === id)); }
+    save(); pushCloud(); saveUi(); updateDots();
     $('achN').textContent = `已達成 ${Object.keys(ach).length} / ${X.ACH.length}`;
     if (!popping) nextPop();
   }
@@ -1325,16 +1439,19 @@ button{font:inherit}
     $('achSum').textContent = `已達成 ${n} / ${X.ACH.length}`;
     list.textContent = '';
     for (const cat of X.ACH_CATS) {
-      const h = document.createElement('h3'), g = document.createElement('div'); h.textContent = cat; g.className = 'g2'; list.append(h, g);
-      for (const a of X.ACH.filter(x => x.cat === cat)) {
+      const all = X.ACH.filter(x => x.cat === cat), fresh = all.filter(a => own(ach, a.id) && ui.nw.a[a.id]).map(a => a.id);
+      const det = mkFold('ach:' + cat, cat, `${all.filter(a => own(ach, a.id)).length}/${all.length}`), g = document.createElement('div');
+      g.className = 'g2'; det.append(g); list.append(det);
+      for (const a of all) {
         const on = a.id in ach, hide = !on && a.secret;
         const row = document.createElement('div'), i = document.createElement('i'), box = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p');
-        row.className = 'ach' + (on ? ' on' : '');
+        row.className = 'ach' + (on ? ' on' : '') + (fresh.includes(a.id) ? ' nw' : '');
         i.textContent = hide ? '？' : a.g;
         b.textContent = hide ? '？？？' : a.name;
         p.textContent = hide ? a.secret : a.desc;
         box.append(b, p); row.append(i, box); g.append(row);
       }
+      seenFold(det, 'a', fresh);
     }
   }
   $('achReset').addEventListener('click', () => askConfirm('清除全部成就？', '已達成的成就會全部清除，雲端紀錄也一樣，無法復原。', '清除',
