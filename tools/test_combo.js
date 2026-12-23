@@ -14,10 +14,10 @@ const r = rngOf(2001);
 const T = X.TBY;
 const GOLD0 = X.TITLES.filter(t => t.r === 3 && !t.fo).map(t => t.id);      // 部署前就有的金色道號
 const MINOR0 = X.TITLES.filter(t => t.r < 3 && !t.fo).map(t => t.id);       // 部署前就有的藍、紫道號
-const IACH = ['mirror', 'bodhi', 'bodhiuse', 'bodhiguard', 'taie', 'elder'];   // 跟物品有關、會被舊進度換算看到的成就（v2.0.2 加上位列長老）
+const IACH = ['mirror', 'bodhi', 'bodhiuse', 'bodhiguard', 'taie', 'elder', 'shatter', 'taieback'];   // 跟物品有關、會被舊進度換算看到的成就（v2.0.2 加上位列長老、v2.0.3 加上鏡花水月、劍歸故主）
 const subset = (arr, mask) => arr.filter((_, i) => mask & (1 << i));
 const obj = ks => Object.fromEntries(ks.map(k => [k, 1]));
-const expSects = (ids, achs) => X.SECT_IDS.filter(k => (k === 'jian' && ids.includes('taiezun')) || (k === 'tianji' && ids.includes('tianyan'))
+const expSects = (ids, achs) => X.SECT_IDS.filter(k => (k === 'jian' && (ids.includes('taiezun') || achs.includes('taieback'))) || (k === 'tianji' && (ids.includes('tianyan') || achs.includes('shatter')))
   || (k === 'zhifa' && (ids.includes('wuzun') || achs.includes('elder'))) || (k === 'fo' && achs.some(a => a === 'bodhi' || a === 'bodhiuse' || a === 'bodhiguard')));
 const expTier = (ids, life, end) => {
   if (life < 2 || end) return null;
@@ -41,7 +41,7 @@ ok(GOLD0.length === 10 && GOLD0.every(id => !T[id].fo), `部署前的金色道�
   const flag = (cond, msg) => { if (!cond) { bad++; why.add(msg); } };
   for (let gm = 0; gm < 1024; gm++) {
     const G = subset(GOLD0, gm);
-    for (let im = 0; im < 64; im++) {
+    for (let im = 0; im < 256; im++) {
       const A = subset(IACH, im), want = expSects(G, A), got = X.retroSects(G, A);
       flag(JSON.stringify(X.SECT_IDS.filter(k => got.includes(k))) === JSON.stringify(want) && got.length === want.length, '換算出的宗門不對');
       const W = { sects: obj(got) };
@@ -77,7 +77,7 @@ ok(GOLD0.length === 10 && GOLD0.every(id => !T[id].fo), `部署前的金色道�
       if (!good) { badCards++; why.add(`開場／問道卡不對：${G.join(',') || '無'} ${A.join(',')}`); }
     }
   }
-  ok(n === 65536 && bad === 0, `1024 種金色道號 × 64 種成就組合（物品與位列長老）：舊進度換算、天缺、十卷、大結局之後都對（${n} 組，錯 ${bad}）${bad ? '：' + [...why].slice(0, 3).join('；') : ''}`);
+  ok(n === 262144 && bad === 0, `1024 種金色道號 × 256 種成就組合（物品、位列長老、鏡花水月、劍歸故主）：舊進度換算、天缺、十卷、大結局之後都對（${n} 組，錯 ${bad}）${bad ? '：' + [...why].slice(0, 3).join('；') : ''}`);
   ok(minorBad === 0, `加上藍紫道號，天缺照樣算對（錯 ${minorBad}）`);
   ok(cards === 2048 && badCards === 0, `2048 個新的一世：開場、殘卷數、問道卡都對（錯 ${badCards}）${badCards ? '：' + [...why].slice(0, 3).join('；') : ''}`);
   // 只解鎖佛門（使用者回報的情形）：每一世的問道卡都是佛門與問道宗二選一
@@ -192,7 +192,7 @@ function play(st, rng, opt) {
   let bad = 0;
   const why = [];
   for (let gm = 0; gm < 1024; gm++) {
-    const G = subset(GOLD0, gm), A = subset(IACH, Math.floor(rr() * 64));
+    const G = subset(GOLD0, gm), A = subset(IACH, Math.floor(rr() * 256));
     const known = G.concat(MINOR0.filter(() => rr() < 0.25)), sects = X.retroSects(known, A);
     const life = 2 + (gm % 6);
     const st = X.newGame(life);

@@ -612,7 +612,7 @@ button{font:inherit}
   const cleanTitles = o => { const out = {}; if (o && typeof o === 'object') for (const id of Object.keys(o)) if (X.TBY[id] && o[id] && typeof o[id] === 'object') out[id] = { life: Math.max(1, Math.floor(+o[id].life) || 1), at: +o[id].at || 0, inh: !!o[id].inh }; return out; };
   const knownIds = () => Object.keys(titles).filter(id => X.TBY[id]);
   // 世界：era 紀元（清除道號就加一，雲端以較新的紀元為準）、sects 已解鎖的宗門、end 大結局；欄位只收數字與認得的代號
-  const WORLD_V = 2;   // 1：v2.0.0、v2.0.1；2：v2.0.2（執法殿改成升任執事時解鎖）
+  const WORLD_V = 4;   // 1：v2.0.0、v2.0.1；2：v2.0.2（執法殿改成升任執事時解鎖）；3、4：v2.0.3（鏡花水月解鎖天機門、劍歸故主解鎖劍閣。分兩步，因為 Claude 版先上過只有鏡花水月的那一步）
   const cleanWorld = o => {
     const w = { v: WORLD_V, era: 0, sects: {}, end: null };
     if (!o || typeof o !== 'object') return w;
@@ -624,8 +624,16 @@ button{font:inherit}
   };
   // 部署這一版之前的進度：點亮過天衍道君、無名天尊、太阿劍尊，對應的宗門直接解鎖；拿過菩提珠，佛門也直接解鎖（下一世起出現）
   function retro(w) { for (const k of X.retroSects(Object.keys(titles), Object.keys(ach))) w.sects[k] = 1; }
-  // v2.0.0 留下的世界：執法殿改成升任執事時解鎖，已經有「位列長老」成就的直接解鎖（只有執事升得上長老）
-  function upWorld(w) { if (w.v < 2) { if (ach.elder) w.sects.zhifa = 1; w.v = 2; } }
+  // 舊版留下的世界，各升一次：
+  //   v2.0.2 起執法殿改成升任執事時解鎖，已經有「位列長老」成就的直接解鎖（只有執事升得上長老）
+  //   v2.0.3 起已經有「鏡花水月」成就（天機鏡碎過）的，直接解鎖天機門；已經有「劍歸故主」成就（前世帶著太阿劍飛昇過）的，直接解鎖劍閣
+  function upWorld(w) {
+    if (w.v >= WORLD_V) return;
+    if (w.v < 2 && ach.elder) w.sects.zhifa = 1;
+    if (w.v < 3 && ach.shatter) w.sects.tianji = 1;
+    if (w.v < 4 && ach.taieback) w.sects.jian = 1;
+    w.v = WORLD_V;
+  }
   const scrollsGot = () => X.SCROLLS.filter(S => S.id in titles);
   // 新的一世：記下開局時已收集的道號（劇情裡的前人、上古傳承只從這裡挑），以及這一世的世界（天缺、宗門、殘卷）；ov 是測試用的覆寫
   const newLife = (s, ov) => { s.known = knownIds(); s.knownAt = 1; s.wd = Object.assign(X.mkWorld(s.known, world, s.life), ov || {}); return s; };
@@ -1372,7 +1380,9 @@ button{font:inherit}
       }
       // 雲端還沒有世界（別的裝置都還沒更新過）：雲端合併進來的道號、成就也算舊進度。雲端已經有世界，舊進度早就換算過了，不再重算
       if (freshWorld && !rw) { const b4 = JSON.stringify(world.sects); retro(world); if (JSON.stringify(world.sects) !== b4) gained = true; }
-      { const b4 = JSON.stringify(world); upWorld(world); if (JSON.stringify(world) !== b4) gained = true; }   // 從雲端拿到 v2.0.0 的世界
+      // 雲端的世界版本較舊（別的裝置還沒更新）：合併進來的宗門還沒照新規則換算過，照雲端的版本再換算一次
+      if (rw && rw.era >= world.era && rw.v < world.v) world.v = rw.v;
+      { const b4 = JSON.stringify(world); upWorld(world); if (JSON.stringify(world) !== b4) gained = true; }
       cloud = doc;
       if (gained) { save(); render(false); }
       const sameW = !!rw && rw.v === world.v && rw.era === world.era && Object.keys(world.sects).every(k => rw.sects[k]) && !!rw.end === !!world.end;

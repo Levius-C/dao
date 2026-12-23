@@ -742,10 +742,13 @@
   }
   // 部署 v2.0.0 之前的進度：點亮過天衍道君、無名天尊、太阿劍尊，對應的宗門直接解鎖；拿過菩提珠（得到、捏碎、擋下任一成就），佛門也直接解鎖
   // v2.0.2：有「位列長老」成就的也解鎖執法殿（只有執事升得上長老，執事就是執法的身分）
+  // v2.0.3：有「鏡花水月」成就（天機鏡碎過）的也解鎖天機門；有「劍歸故主」成就（轉世後認出前世的太阿劍，前世帶著它飛昇過）的也解鎖劍閣
   function retroSects(titleIds, achIds) {
     const t = new Set(titleIds || []), a = new Set(achIds || []);
     const out = SECT_IDS.filter(s => SECTS[s].by && t.has(SECTS[s].by));
     if (a.has('elder') && !out.includes('zhifa')) out.push('zhifa');
+    if (a.has('shatter') && !out.includes('tianji')) out.push('tianji');
+    if (a.has('taieback') && !out.includes('jian')) out.push('jian');
     if (a.has('bodhi') || a.has('bodhiuse') || a.has('bodhiguard')) out.push('fo');
     return SECT_IDS.filter(s => out.includes(s));
   }

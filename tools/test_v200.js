@@ -239,6 +239,8 @@ const MOFO = { k: 'demon', path: 'fo', s: 'fo', hunted: true, traitor: false, ra
   ok(!X.choose(z4, 'R', r).facts.includes('unlock:zhifa'), '同一世再升一次執事：不重複解鎖');
   // 舊進度：位列長老也解鎖執法殿
   ok(X.retroSects([], ['elder']).join() === 'zhifa' && X.retroSects(['wuzun'], []).join() === 'zhifa' && X.retroSects(['taiezun', 'tianyan'], ['elder', 'bodhi']).join() === 'jian,tianji,zhifa,fo', '舊進度：位列長老解鎖執法殿；原本的金色道號、菩提珠照舊');
+  ok(X.retroSects([], ['shatter']).join() === 'tianji' && X.retroSects(['tianyan'], ['shatter']).join() === 'tianji' && X.retroSects([], ['mirror', 'fix', 'fate', 'sell']).length === 0, '舊進度：鏡花水月（天機鏡碎過）解鎖天機門；其他天機鏡成就不算');
+  ok(X.retroSects([], ['taieback']).join() === 'jian' && X.retroSects(['taiezun'], ['taieback']).join() === 'jian' && X.retroSects([], ['taie']).length === 0, '舊進度：劍歸故主（前世帶著太阿劍飛昇過）解鎖劍閣；只拿過太阿劍不算');
   const dead = at({ realm: 8 }, SECT('wd')); dead.title = { id: 'taiezun', inh: false }; dead.pool = 0; dead.q = []; dead.cur = { t: 'ev', id: 'g_pill' };
   ok(true, '（坐化不解鎖由 finish 的 kind 判斷）');
 }
