@@ -190,7 +190,7 @@ const allText = st => [st.cur, ...st.q].filter(c => c && c.t === 'msg').map(c =>
   ok(hits === 0, '換了陣營（離開宗門）：金色進化走不了');
   t.role = SECT; put(t, 'z_kuitian', { R: 0 }); X.choose(t, 'R', r);
   ok(t.title.id === 'tianyan' && allText(t).includes('天衍道君'), '窺天成功：天機子進化成天衍道君');
-  ok(!X.titleInfo(t).evo, '自己取得的道號：看不到晉升條件');
+  ok(!X.titleInfo(t).evo, '進化成金色道號之後：沒有再往上的晉升條件');
   const war = fresh({ realm: 5, top: 5, pool: 4000 }, { k: 'demon', path: 'cult', rank: 0 }); war.title = { id: 'wanmo', inh: false };
   put(war, 'd_war', { R: 0 }); X.choose(war, 'R', r); flush(war);
   put(war, 'c_revenge', { R: 0 }); X.choose(war, 'R', r); flush(war);

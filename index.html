@@ -87,6 +87,17 @@ button{font:inherit}
 .deck.d2{transform:translateY(15px) scale(.93);opacity:.28}
 #card{position:absolute;inset:0;touch-action:none;cursor:grab;will-change:transform}
 #card:active{cursor:grabbing}
+/* v2.0.6 帶著金色道號的前身、往會進化的那一邊拖：卡片發出金光（--evo 從 0 到 1） */
+#card::before,#card::after{content:'';position:absolute;pointer-events:none;opacity:var(--evo,0);display:none}
+#card.evo::before,#card.evo::after{display:block}
+#card::before{left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,212,106,.85),rgba(255,198,86,.42) 56%,rgba(255,198,86,0)),repeating-conic-gradient(rgba(255,226,140,0) 0deg 6deg,rgba(255,226,140,.85) 8.5deg 10.5deg,rgba(255,226,140,0) 13deg 18deg);
+  -webkit-mask:radial-gradient(closest-side,#000 48%,transparent 98%);mask:radial-gradient(closest-side,#000 48%,transparent 98%);animation:evoSpin 18s linear infinite}
+#card::after{inset:0;border-radius:12px;background:linear-gradient(110deg,rgba(255,240,190,0) 38%,rgba(255,240,190,.34) 48%,rgba(255,240,190,0) 58%) 100% 0/250% 100% no-repeat;
+  box-shadow:inset 0 0 0 3px #f7d77f,inset 0 0 26px rgba(255,212,110,.5),0 0 14px 3px rgba(255,198,70,1),0 0 48px 16px rgba(255,184,56,.6);animation:evoSheen 2.4s ease-in-out infinite}
+@keyframes evoSpin{to{rotate:1turn}}
+@keyframes evoSheen{0%{background-position:100% 0}65%,100%{background-position:0% 0}}
+@media (prefers-reduced-motion:reduce){#card::before,#card::after{animation:none}}
 #inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
 .face{position:absolute;inset:0;border-radius:12px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 12px 26px -14px rgba(25,18,8,.7)}
 #front{--bg:var(--paper);background:var(--bg);color:var(--ink)}
@@ -471,7 +482,7 @@ button{font:inherit}
     <ul>
       <li>每一世聽完師父的話之後可以取名。名字會出現在畫面下方；追兵、榜單、天下大會這些場合，也會叫到你。</li>
       <li>化神之後，修真界會為你擬兩個道號讓你選。擬出來的道號看你的身分（宗門、散修、魔修）、一路上的作為、帶在身上的寶物，甚至你的名字。點畫面下方的名號，可以看道號的來歷。</li>
-      <li>金色道號只能由特定的道號進化而來。一世只有一次機會：帶著那個道號第一次碰上進化的事，不論選哪邊、成敗，機會就用掉了。</li>
+      <li>金色道號只能由特定的道號進化而來，進化的條件寫在選單的「道號」裡。取得那個道號時會收到一張提示；碰上進化的事，往會進化的那一邊拖動，卡片會發出金光。一世只有一次機會：帶著那個道號第一次碰上進化的事，不論選哪邊、成敗，機會就用掉了。</li>
       <li>取得過的道號收在選單的「道號」裡，跨世保留。轉世之後，前人的道號可能出現在劇情裡，元嬰期也可能遇到前人的上古傳承。</li>
     </ul>
     </details>
@@ -667,6 +678,8 @@ button{font:inherit}
   // 道號收集：只留認得的道號，欄位只收數字與布林
   const cleanTitles = o => { const out = {}; if (o && typeof o === 'object') for (const id of Object.keys(o)) if (X.TBY[id] && o[id] && typeof o[id] === 'object') out[id] = { life: Math.max(1, Math.floor(+o[id].life) || 1), at: +o[id].at || 0, inh: !!o[id].inh }; return out; };
   const knownIds = () => Object.keys(titles).filter(id => X.TBY[id]);
+  // 收集過金色道號或它的前身：選單出現殘卷（還沒有殘卷時裡面是空的；v2.0.6，舊存檔一樣適用）
+  const evoSeen = () => knownIds().some(id => X.TBY[id].evo || X.TBY[id].from);
   // 世界：era 紀元（重開紀元就加一，雲端以較新的紀元為準）、sects 已解鎖的宗門、end 大結局、past 之前每個紀元的結局；欄位只收數字與認得的代號
   const WORLD_V = 4;   // 1：v2.0.0、v2.0.1；2：v2.0.2（執法殿改成升任執事時解鎖）；3、4：v2.0.3（鏡花水月解鎖天機門、劍歸故主解鎖劍閣。分兩步，因為 Claude 版先上過只有鏡花水月的那一步）
   const cleanWorld = o => {
@@ -837,6 +850,7 @@ button{font:inherit}
     $('tx').textContent = v.tx;
     $('sp').textContent = v.sp + (v.wave ? '・' + v.wave : '');
     front.classList.toggle('rare', !!v.rare);
+    setEvo(0);
     $('glyph').textContent = v.g;
     front.dataset.k = v.k;
     const art = window.XX_ART ? XX_ART.svg(v.a) : '';
@@ -855,7 +869,7 @@ button{font:inherit}
     $('achN').textContent = `已達成 ${Object.keys(ach).length} / ${X.ACH.length}`;
     $('titN').textContent = `已收集 ${knownIds().length} / ${X.TITLES.length}`;
     const sg = scrollsGot().length;
-    $('scrDoor').hidden = !sg;
+    $('scrDoor').hidden = !sg && !evoSeen();
     $('eraDoor').hidden = !world.end;
     $('eraN').textContent = world.end ? `本紀元以${world.end.k === 'sitian' ? '撕天' : '補天'}告終・從第 1 世重來` : '';
     $('scrN').textContent = `已得 ${sg} / ${X.SCROLLS.length}`;
@@ -936,7 +950,7 @@ button{font:inherit}
     const ti = X.titleInfo(st);
     if (!ti) return showTip(st.name || '無名', '尚未取得道號', '化神之後，修真界會為你擬一個道號。');
     showTip(ti.name, `${ti.rank}・${ti.rw}・${ti.camp}${ti.inh ? '・承自上古傳承' : ''}`,
-      `來歷：${ti.cond}` + (ti.evo ? `\n晉升：再進一步，就是「${ti.evo.name}」——${ti.evo.cond}` : ti.top ? '\n晉升：前輩傳下的道統，到這裡就是盡頭了。' : ''));
+      `來歷：${ti.cond}` + (ti.evo ? `\n晉升：再進一步，就是「${ti.evo.name}」——${ti.evo.cond}${ti.evo.miss ? '（這一世已經錯過了）' : ''}` : ti.top ? '\n晉升：前輩傳下的道統，到這裡就是盡頭了。' : ''));
   });
   const crackText = it => it.life ? `還能陪你 ${it.d} 個境界` : !it.dur ? '鋒芒正盛' : it.d >= it.dur ? '完好' : `裂了 ${it.dur - it.d} 道` + (it.d === 1 ? '，快碎了' : '');
   function renderBag() {
@@ -1015,9 +1029,18 @@ button{font:inherit}
     t._t = setTimeout(() => t.classList.remove('on'), 2400);
   }
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#tip, .item, .mem, #who')) $('tip').classList.remove('on'); });
+  let evoT = 0;
+  function setEvo(t) {
+    t = Math.max(0, Math.min(1, t || 0));
+    if (t === evoT) return;
+    evoT = t;
+    card.style.setProperty('--evo', t.toFixed(3));
+    card.classList.toggle('evo', t > 0);
+  }
   function clearPreview() {
     preview = null;
     setMoMix(0);
+    setEvo(0);
     band.style.opacity = 0;
     for (const k of KEYS) $('d-' + k).className = 'dot';
   }
@@ -1027,6 +1050,8 @@ button{font:inherit}
     card.style.transform = `translateX(${dx}px) rotate(${(dx / w) * 14}deg)`;
     // 血祭那側：背景跟著拖動的距離漸漸換成魔道配色，拖到甩出的門檻時完全變色
     if (V && V.bloodSide && !X.isDemon(st)) setMoMix((dx < 0) === (V.bloodSide === 'L') ? Math.min(1, Math.abs(dx) / (w * 0.32)) : 0);
+    // 帶著金色道號的前身、往會進化的那一邊拖：卡片跟著拖動的距離漸漸發出金光，到甩出的門檻時最亮（v2.0.6）
+    setEvo(V && V.evoSide && (dx < 0) === (V.evoSide === 'L') ? Math.abs(dx) / (w * 0.32) : 0);
     if (Math.abs(dx) < 4) clearPreview();
     else setPreview(dx < 0 ? 'L' : 'R', Math.min(1, Math.abs(dx) / (w * 0.22)));
   }
@@ -1399,7 +1424,7 @@ button{font:inherit}
         i.textContent = got ? t.name[0] : '？';
         b.textContent = got ? t.name : '？？？';
         if (got) b.className = 'r' + t.r + 'c';
-        p.textContent = got ? t.cond : t.r === 3 ? (t.from && titles[t.from] ? `僅能透過${X.TBY[t.from].name}進化取得` : '僅能透過進化取得') : '尚未取得';
+        p.textContent = got || t.r === 3 ? t.cond : '尚未取得';     // 金色道號不論取得與否，都寫出進化的條件（v2.0.6）
         box.append(b, p);
         if (got) { const sm = document.createElement('small'); sm.textContent = `${X.RANK_T[t.r]}・${X.RANK_W[t.r]}・第 ${got.life} 世${got.inh ? '承自上古傳承' : '取得'}`; box.append(sm); }
         row.append(i, box); g.append(row);
@@ -1441,7 +1466,7 @@ button{font:inherit}
     if (world.sects.fo) add('佛門', ['佛門沒有職位，看職位的宗門事件不會遇到。金丹起境界改稱舍利、法相、顯聖、涅槃、彼岸、寂滅。',
       '結丹時魔念夠重，可以凝成血舍利，成為魔佛（算魔修，正道會追殺，但仍是佛門的人）；否則就是正佛。結丹之後不再改變。',
       '佛門的人化神時只擬佛門的道號；可以還俗，成為散修。接上前世道果時選了輪迴道君（魔佛是輪迴魔君），就會離開佛門，成為散修（魔佛成為散魔）。']);
-    if (scrollsGot().length) add('殘卷', ['點亮正道、魔道的金色道號，各得一卷殘卷，收在選單的「殘卷」裡。',
+    if (scrollsGot().length || evoSeen()) add('殘卷', ['點亮正道、魔道的金色道號，各得一卷殘卷，收在選單的「殘卷」裡。',
       '大結局之後，選單的殘卷下方會出現「重開紀元」：道號、殘卷、已解鎖的宗門與大結局清空，從第 1 世重新開始；成就與歷世保留，這個紀元的歷世收進「上古紀元」，並記下以補天還是撕天告終。']);
   }
   // 世界的變化：宗門的傳承回來了（下一世起出現）、大結局

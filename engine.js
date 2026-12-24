@@ -43,10 +43,12 @@
  *  殺罰 st.sha、淡泊 st.dan：煉氣到元嬰之間的選擇會增減（data.js 的 EVENTS.SD），過了元嬰就不再變；只在測試的「顯示實際數值」看得到。
  *  道號的收集跨世保存（由畫面那端保存，開局時放進 st.known）；收集過的道號會在劇情裡被當成前人的傳說提起。
  *  上古傳承：第二世起第一次進入元嬰時有機會遇到，承其道統就得到那個道號（金色的拿它進化前的道號）並直接踏入化神；
- *  繼承來的道號，點畫面下方的名號看得到它的晉升條件。
+ *  點畫面下方的名號看得到晉升條件（v2.0.6 起，自己擬到的前身也看得到）。
  *  輪迴一脈（v1.0.3）：接上前世道果、直入大乘時立刻擬道號，一邊必定是輪迴道君（魔修是輪迴魔君），另一邊照常擬；
  *  輪迴道君、輪迴魔君只能這樣拿到，也不會被上古傳承傳下去。輪迴道君只分正魔（宗門、散修都算），可進化成混沌帝君；輪迴魔君可進化成萬象天魔。
  *  金色進化一世只有一次機會：帶著前身道號碰上會進化的事件，不論選哪邊、成敗，這次就是那一次（st.flags['evo:金色道號']）。
+ *  v2.0.6：取得前身時多一張不耗歲月的提示（EVO_HINT）；事件畫面標出會進化的那一邊（view().evoSide，畫面拖過去會發金光）；
+ *  機會用掉卻沒進化，再排一張不耗歲月的提示。
  *
  * 世界（v2.0.0）：每一世都是玄微世界本源的一次推演，起點都是問道宗。跨世的世界狀態由畫面那端保存，開局時放進 st.wd（mkWorld）：
  *  - 天缺：只看點亮的正道、魔道道號（散修不算）。正派多是正盛、魔派多是魔盛、一樣多是均勢；魔派金色比正派金色多就是失控。
@@ -690,12 +692,39 @@
     st.q.push({ t: 'msg', sp: '道號', g: '號', k: 'x', a: 'x_title', tx: `從此，修真界都稱你為「${G.name}」。` });
     return true;
   }
-  // 畫面下方點名號時的說明：繼承來的道號才看得到它的晉升條件
+  // v2.0.6 取得金色道號的前身時，多一張不耗歲月的提示：前身和金色道號的關係、進化的條件
+  const EVO_HINT = {
+    taiezun: '「問劍子」之名傳開那夜，你夢見一柄古劍懸在天上，劍下有人稱你「太阿劍尊」。煉虛之後帶著太阿劍、勝過劍靈，就能走到那一步。一世只有一次機會。',
+    tianyan: '天機鏡映出一個陌生的名號：「天衍道君」。天機子在煉虛之後若還帶著天機鏡，以鏡窺天、逆天成功，就能應驗這個名號。一世只有一次機會。',
+    wuzun: '人們只知道你叫「無名劍客」。老劍客說，上一個這樣的人後來被稱作「無名天尊」：他在天下大會或正魔大戰勝出之後，史官來問，依舊沒留下名號。一世只有一次機會。',
+    hundun: '人們稱你「輪迴道君」，你卻想起一個更古老的名號：「混沌帝君」。有個故人等了你六千年；若他找上門來，請他進來吧。一世只有一次機會。',
+    dari: '慧覺大師看著你說：「金剛尊者之上，還有大日如來。」煉虛之後，若你入定時身後升起大日，就去普照眾生吧。一世只有一次機會。',
+    tianmo: '魔域流傳著一個名號：「天魔子」。上一個這樣被稱呼的魔道子，在大乘期的最後，斬落了擋在渡劫之前的正道魁首。一世只有一次機會。',
+    wanzun: '總壇深處有一張空著的白骨王座。老魔說，萬魔教主要兩度擊退正道聯軍，才坐得上去、受萬魔朝拜，成為「萬魔天尊」。一世只有一次機會。',
+    wuxiang: '沒有名字的魔頭，人們叫你「無面魔」。傳說有人在煉虛之後從誅魔榜上抹去自己的名字，從此無名無相，成了「無相天魔」。一世只有一次機會。',
+    wanxiang: '人們稱你「輪迴魔君」，識海深處的殘魂卻低聲喚你「萬象天魔」。等神魔殘魂在你識海中相爭，坐收漁利、把它們都吞了，就能應驗這個名號。一世只有一次機會。',
+    mieshi: '修羅尊者的名號傳開之後，第一縷怨魂找上了你，喚你「滅世古佛」。煉虛之後，若萬千怨魂向你叩首，吞下它們，就能以殺證佛。一世只有一次機會。',
+    mengzhu: '一個散修攔住你：「獨行客，天下散修缺一個能讓宗門坐下來談的人。」合體之後，若群修推你出面，就統合他們，成為「散仙盟主」。一世只有一次機會。',
+    xiaoyao: '有人說，野鶴道人走到盡頭，就是「逍遙天君」：煉虛之後淡泊至極，婉拒所有宗門的招攬，最後乘風而去。一世只有一次機會。',
+  };
+  const EVO_SP = { sp: '金色道號', g: '金', k: 'x', a: 'x_title' };
+  // 剛取得的道號是金色道號的前身、這一世還進化得了：排一張提示
+  function hintEvo(st) {
+    const T = st.title && TBY[st.title.id], G = T && T.evo && TBY[T.evo];
+    if (G && canEvolve(st, G.id)) st.q.push(Object.assign({ t: 'msg', tx: EVO_HINT[G.id] || `再進一步，就是「${G.name}」：${G.cond}一世只有一次機會。` }, EVO_SP));
+  }
+  // 這張事件是金色道號的機會時，往哪一邊選才可能進化（鎖住的那邊不算）
+  function evoSideOf(st, e, v) {
+    const gid = evoIdsOf(e).find(g => canEvolve(st, g));
+    if (!gid) return null;
+    return ['L', 'R'].find(s => { const o = optFor(st, e, s); return !!o && !v[s].lock && (o.evolve === gid || (o.rand || []).some(r => r.evolve === gid)); }) || null;
+  }
+  // 畫面下方點名號時的說明：金色道號的前身都看得到晉升條件（v2.0.6 起不限繼承來的），這一世錯過了也會註明
   function titleInfo(st) {
     if (!st.title || !TBY[st.title.id]) return null;
     const T = TBY[st.title.id], E = T.evo && TBY[T.evo];
     return { id: T.id, name: T.name, r: T.r, rank: RANK_T[T.r], rw: RANK_W[T.r], camp: CAMP[T.camp], cond: T.cond, inh: !!st.title.inh,
-      evo: st.title.inh && E ? { name: E.name, cond: E.cond } : null, top: st.title.inh && !E };
+      evo: E ? { name: E.name, cond: E.cond, miss: !canEvolve(st, E.id) } : null, top: st.title.inh && !E };
   }
   // 上古傳承：收集過、和現在同一個陣營的道號；有名字的人不會承到「無名」的道號
   const inheritCands = st => (st.known || []).filter(id => { const T = TBY[id], B = TBY[baseOf(id)]; return !!T && !!B && !B.leap && T.camp === campOf(st) && !(B.nameless && named(st)) && !!B.fo === isFo(st); });
@@ -1077,6 +1106,8 @@
         if (V && V.tx) tx = V.tx;
         const v = { sp: fmt((V && V.sp) || e.sp, st), g: (V && V.g) || e.g, k: e.k, a: (V && V.a) || (e.aS && e.aS[sid]) || e.id, tx: fmt(tx, st), L: cv(st, optFor(st, e, 'L'), e), R: cv(st, optFor(st, e, 'R'), e) };
         if (c.hi) v.rare = true;
+        const es = evoSideOf(st, e, v);
+        if (es) v.evoSide = es;                                      // 往這邊拖，卡片會發出金光（v2.0.6）
         return v;
       }
       case 'bt': {
@@ -1263,8 +1294,12 @@
     if (fx.keep && !st.keeps.includes(fx.keep)) st.keeps.push(fx.keep);
     if (fx.unkeep) st.keeps = st.keeps.filter(k => k !== fx.unkeep);
     if (fx.evolve) evolve(st, fx.evolve);
-    // 帶著前身道號碰上會進化的事件：不論選哪邊、成敗，這一世的機會就用掉了
-    if (ev) for (const gid of evoIdsOf(ev)) if (canEvolve(st, gid)) st.flags['evo:' + gid] = 1;
+    // 帶著前身道號碰上會進化的事件：不論選哪邊、成敗，這一世的機會就用掉了；沒進化就排一張不耗歲月的提示（v2.0.6）
+    if (ev) for (const gid of evoIdsOf(ev)) if (canEvolve(st, gid)) {
+      st.flags['evo:' + gid] = 1;
+      const G = TBY[gid], P = TBY[G.from], tried = ch.evolve === gid || (ch.rand || []).some(o => o.evolve === gid);
+      st.q.push(Object.assign({ t: 'msg', tx: `${tried ? '功虧一簣。' : '你沒有踏出那一步。'}這一世，「${G.name}」與你無緣了；往後哪一世再帶著「${P.name}」的道號，還有機會。` }, EVO_SP));
+    }
     if (fx.furnace) { st.hh.furnace = true; st.hh.done = true; F(st, 'hh:furnace'); }
     if (fx.dropFurnace) { st.hh.furnace = false; F(st, 'hh:drop'); }
     if (fx.join) joinHehuan(st);
@@ -1648,6 +1683,7 @@
             const out = TBY[id].leap && isFo(st);
             setTitle(st, id, false); say('道號', '號', 'x_title', `從此，修真界都稱你為「${TBY[id].name}」。`);
             if (out) leaveFo(st, say);
+            hintEvo(st);
           }
         } else if (c.k === 'will') {
           st.will = Object.assign({}, st.will);
@@ -1661,6 +1697,7 @@
             st.q = st.q.filter(x => x.t !== 'bt');
             setTitle(st, id, true); F(st, 'inherit');
             say('上古傳承', '承', 'x_inherit', `你承了前輩的道統。石壁上的字一個個亮起，化作一道靈光沒入眉心——從此，你就是「${TBY[id].name}」。`);
+            hintEvo(st);
             rise(st, rng); st.hist[st.hist.length - 1].inh = true;
           }
           settle(st);
@@ -1972,7 +2009,7 @@
     canUseBodhi, useBodhi, canGain, tribN, fightP, epitaph, cleanName,
     TITLES, TBY, CAMP, RANK_T, RANK_W, titleInfo, callName, fullName, campOf, eligible, inheritCands, bondList, BOND, PLACE, KEEP,
     SECTS, SECT_IDS, FO_REALM, SCROLLS, OPEN, TIER_NAME, mkWorld, worldStart, sectId, isFo, rankName, rName, joinSect, retroSects, whoOk,
-    devSet, devGain, devAscend, devDemon, devOrtho, devHehuan, devDuo, devSp, devSect, devWen, devFo, devEvo, devEv, devFin, devFinUp, devUnl };
+    devSet, devGain, devAscend, devDemon, devOrtho, devHehuan, devDuo, devSp, devSect, devWen, devFo, devEvo, devEv, devFin, devFinUp, devUnl, EVO_HINT };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.XX = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
